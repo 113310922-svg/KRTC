@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>高雄捷運紅橘全線行程與票價計算器測試版</title>
+<style>
+* { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+body { background-color: #f0f2f5; padding: 20px; margin: 0; }
+.card { max-width: 520px; margin: 0 auto; background: white; border-radius: 12px; padding: 24px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+h2 { margin-top: 0; color: #0066cc; text-align: center; font-size: 22px; border-bottom: 2px solid #e1f0ff; padding-bottom: 12px; }
+.form-group { margin-bottom: 16px; }
+label { display: block; font-weight: bold; margin-bottom: 6px; color: #333; }
+select, input { width: 100%; padding: 10px 12px; border: 1px solid #ccc; border-radius: 6px; font-size: 16px; background-color: #fff; }
+button { width: 100%; padding: 12px; background-color: #0066cc; color: white; border: none; border-radius: 6px; font-size: 18px; font-weight: bold; cursor: pointer; margin-top: 10px; transition: background 0.2s; }
+button:hover { background-color: #0052a3; }
+.result-box { margin-top: 20px; padding: 16px; background: #eef7ff; border-left: 5px solid #0066cc; border-radius: 4px; display: none; }
+.result-item { margin: 8px 0; font-size: 15px; color: #333; }
+.result-item span { font-weight: bold; color: #000; }
+.transfer-tag { display: inline-block; background: #ff9800; color: white; padding: 2px 8px; border-radius: 4px; font-size: 12px; font-weight: bold; margin-left: 6px; }
+.highlight { font-size: 20px; color: #d32f2f; font-weight: bold; }
+.route-detail { background: #fff; padding: 12px; border-radius: 6px; margin-top: 10px; border: 1px solid #d0e3ff; font-size: 14px; line-height: 1.6; }
+.alt-option { margin-top: 6px; padding-top: 6px; border-top: 1px dashed #ccc; color: #555; }
+</style>
+</head>
+<body>
+
+<div class="card">
+<h2>高雄捷運紅橘全線計算器.bata</h2>
+
+<div class="form-group">
+<label for="startStation">出發站：</label>
+<select id="startStation"></select>
+</div>
+
+<div class="form-group">
+<label for="endStation">到達站：</label>
+<select id="endStation"></select>
+</div>
+
+<div class="form-group">
+<label for="depTime">預計出發時間：</label>
+<input type="time" id="depTime">
+</div>
+
+<button onclick="calculateRoute()">查詢平日車次與票價</button>
+
+<div id="result" class="result-box">
+<div class="result-item">搭乘類型：<span id="routeType">--</span></div>
+<div class="result-item">推薦搭乘班次：<span id="trainDep">--</span></div>
+<div class="result-item">預計抵達時間：<span id="trainArr">--</span></div>
+<div class="result-item">總乘車時間：<span id="duration">--</span></div>
+<div class="result-item">總乘車距離：<span id="distance">--</span></div>
+<div class="result-item">單程預估票價：<span id="fare" class="highlight">--</span></div>
+<div id="transferDetail" class="route-detail" style="display:none;"></div>
+</div>
+</div>
+
+<script>
+// 1. 站點資料（紅線以 RK1 為基準 0km，橘線以 O1 為基準 0km）
+const redLine = [
+{ id: "RK1", name: "RK1 岡山車站", time: 0, fareRK1: 0, dist: 0.00 },
+{ id: "R24", name: "R24 岡山高醫", time: 2, fareRK1: 20, dist: 1.39 },
+{ id: "R23", name: "R23 橋頭火車站", time: 5, fareRK1: 20, dist: 3.79 },
+{ id: "R22A", name: "R22A 橋頭糖廠", time: 7, fareRK1: 20, dist: 4.65 },
+{ id: "R22", name: "R22 青埔", time: 8, fareRK1: 25, dist: 5.74 },
+{ id: "R21", name: "R21 都會公園", time: 11, fareRK1: 30, dist: 7.43 },
+{ id: "R20", name: "R20 後勁", time: 13, fareRK1: 30, dist: 8.50 },
+{ id: "R19", name: "R19 楠梓科技園區", time: 15, fareRK1: 35, dist: 9.52 },
+{ id: "R18", name: "R18 油廠國小", time: 17, fareRK1: 35, dist: 10.82 },
+{ id: "R17", name: "R17 世運", time: 18, fareRK1: 40, dist: 11.59 },
+{ id: "R16", name: "R16 左營", time: 21, fareRK1: 45, dist: 13.27 },
+{ id: "R15", name: "R15 生態園區", time: 23, fareRK1: 45, dist: 14.86 },
+{ id: "R14", name: "R14 巨蛋", time: 25, fareRK1: 50, dist: 15.85 },
+{ id: "R13", name: "R13 凹子底", time: 27, fareRK1: 55, dist: 16.84 },
+{ id: "R12", name: "R12 後驛", time: 29, fareRK1: 55, dist: 17.80 },
+{ id: "R11", name: "R11 高雄車站", time: 31, fareRK1: 55, dist: 18.81 },
+{ id: "R10", name: "R10 美麗島(紅線)", time: 33, fareRK1: 55, dist: 19.69 },
+{ id: "R9", name: "R9 中央公園", time: 35, fareRK1: 60, dist: 20.43 },
+{ id: "R8", name: "R8 三多商圈", time: 37, fareRK1: 60, dist: 21.70 },
+{ id: "R7", name: "R7 獅甲", time: 39, fareRK1: 60, dist: 22.66 },
+{ id: "R6", name: "R6 凱旋", time: 41, fareRK1: 60, dist: 23.92 },
+{ id: "R5", name: "R5 前鎮高中", time: 43, fareRK1: 60, dist: 25.06 },
+{ id: "R4A", name: "R4A 草衙", time: 45, fareRK1: 60, dist: 26.20 },
+{ id: "R4", name: "R4 高雄國際機場", time: 48, fareRK1: 60, dist: 28.03 },
+{ id: "R3", name: "R3 小港", time: 50, fareRK1: 60, dist: 29.52 }
+];
+
+const orangeLine = [
+{ id: "O1", name: "O1 哈瑪星", time: 0 , fareO1:0, dist: 0.00},
+{ id: "O2", name: "O2 鹽埕埔", time: 2 , fareO1:20, dist: 1.34},
+{ id: "O4", name: "O4 前金", time: 4 , fareO1:20, dist: 2.63},
+{ id: "O5", name: "O5 美麗島(橘線)", time: 6 , fareO1:20, dist: 3.57},
+{ id: "O6", name: "O6 信義國小", time: 8 , fareO1:20, dist: 4.40},
+{ id: "O7", name: "O7 文化中心", time: 9 , fareO1:25, dist: 5.04},
+{ id: "O8", name: "O8 五塊厝", time: 11 , fareO1:25, dist: 6.09},
+{ id: "O9", name: "O9 苓雅運動園區", time: 12 , fareO1:25, dist: 6.83},
+{ id: "O10", name: "O10 衛武營", time: 14 , fareO1:30, dist: 7.53},
+{ id: "O11", name: "O11 鳳山西站", time: 15 , fareO1:30, dist: 8.27},
+{ id: "O12", name: "O12 鳳山", time: 17 , fareO1:35, dist: 9.02},
+{ id: "O13", name: "O13 大東", time: 19 , fareO1:35, dist: 9.87},
+{ id: "O14", name: "O14 鳳山國中", time: 20 , fareO1:35, dist: 10.91},
+{ id: "OT1", name: "OT1 大寮", time: 24 , fareO1:45, dist: 13.12}
+];
+
+// 2. 端點站與美麗島站時刻表
+const timetables = {
+red_down: ["05:55","06:03","06:11","06:19","06:27","06:32","06:37","06:42","06:46","06:49","06:53","06:56","07:01","07:05","07:09","07:14","07:18","07:23","07:27","07:32","07:37","07:41","07:46","07:50","07:54","07:58","08:03","08:07","08:12","08:17","08:23","08:28","08:35","08:40","08:46","08:52","09:00","09:08","09:16","09:24","09:32","09:40","09:48","09:56","10:04","10:12","10:20","10:28","10:36","10:44","10:52","11:00","11:08","11:16","11:24","11:32","11:40","11:48","11:56","12:04","12:12","12:20","12:28","12:36","12:44","12:52","13:00","13:08","13:16","13:24","13:32","13:40","13:48","13:56","14:04","14:12","14:20","14:28","14:36","14:44","14:52","15:00","15:08","15:16","15:24","15:32","15:40","15:48","15:56","16:04","16:12","16:20","16:27","16:31","16:36","16:40","16:45","16:49","16:54","16:58","17:03","17:07","17:12","17:16","17:21","17:25","17:30","17:34","17:39","17:43","17:48","17:52","17:57","18:01","18:06","18:10","18:15","18:19","18:24","18:29","18:37","18:44","18:50","18:55","19:02","19:09","19:14","19:19","19:24","19:32","19:40","19:48","19:56","20:04","20:12","20:20","20:28","20:36","20:44","20:52","21:00","21:08","21:16","21:24","21:32","21:40","21:48","21:56","22:04","22:12","22:20","22:27","22:36","22:44","22:52","23:00","23:20","23:40","24:00"],
+red_up: ["05:55","06:03","06:11","06:19","06:27","06:32","06:37","06:42","06:46","06:50","06:54","06:58","07:02","07:06","07:10","07:16","07:21","07:26","07:31","07:36","07:41","07:45","07:49","07:53","07:57","08:01","08:05","08:11","08:16","08:22","08:28","08:35","08:41","08:47","08:54","09:01","09:08","09:12","09:17","09:24","09:32","09:40","09:48","09:56","10:04","10:12","10:20","10:28","10:36","10:44","10:52","11:00","11:08","11:16","11:24","11:32","11:40","11:48","11:56","12:04","12:12","12:20","12:28","12:36","12:44","12:52","13:00","13:08","13:16","13:24","13:32","13:40","13:48","13:56","14:04","14:12","14:20","14:28","14:36","14:44","14:52","15:00","15:08","15:16","15:24","15:32","15:40","15:48","15:56","16:04","16:12","16:20","16:25","16:30","16:34","16:38","16:43","16:47","16:52","16:56","17:01","17:05","17:10","17:14","17:19","17:23","17:28","17:32","17:37","17:41","17:46","17:50","17:55","17:59","18:04","18:08","18:13","18:17","18:22","18:26","18:32","18:38","18:46","18:54","19:00","19:06","19:10","19:16","19:21","19:26","19:32","19:40","19:48","19:56","20:04","20:12","20:20","20:28","20:36","20:44","20:52","21:00","21:08","21:16","21:24","21:32","21:40","21:48","21:56","22:04","22:12","22:20","22:28","22:36","22:44","22:52","23:00","23:20","23:40","24:00"],
+orange_up: ["06:00","06:08","06:14","06:20","06:28","06:34","06:40","06:46","06:52","06:58","07:04","07:10","07:15","07:20","07:25","07:30","07:35","07:40","07:44","07:50","07:55","08:00","08:04","08:10","08:15","08:20","08:24","08:29","08:35","08:42","08:46","08:51","08:59","09:07","09:15","09:23","09:31","09:39","09:47","09:55","10:03","10:11","10:19","10:27","10:35","10:43","10:51","10:59","11:07","11:15","11:23","11:31","11:39","11:47","11:55","12:03","12:11","12:19","12:27","12:35","12:43","12:51","12:59","13:07","13:15","13:23","13:31","13:39","13:47","13:55","14:03","14:11","14:19","14:27","14:35","14:43","14:51","14:59","15:07","15:15","15:23","15:31","15:39","15:47","15:55","16:03","16:11","16:19","16:27","16:33","16:39","16:45","16:51","16:57","17:03","17:09","17:14","17:19","17:24","17:29","17:34","17:39","17:44","17:49","17:54","17:59","18:04","18:10","18:14","18:19","18:24","18:28","18:34","18:42","18:46","18:52","18:59","19:07","19:15","19:23","19:31","19:39","19:47","19:55","20:03","20:11","20:19","20:27","20:35","20:43","20:51","20:59","21:07","21:15","21:23","21:31","21:39","21:47","21:55","22:03","22:11","22:19","22:27","22:35","22:43","22:51","22:59","23:07","23:20","23:40","24:00"],
+orange_down: ["06:00","06:07","06:13","06:19","06:26","06:32","06:37","06:41","06:46","06:51","06:55","07:01","07:06","07:11","07:16","07:21","07:25","07:31","07:36","07:41","07:46","07:51","07:56","08:02","08:08","08:14","08:19","08:25","08:31","08:39","08:47","08:55","09:03","09:11","09:19","09:27","09:35","09:43","09:51","09:59","10:07","10:15","10:23","10:31","10:39","10:47","10:55","11:07","11:15","11:23","11:31","11:39","11:47","11:55","12:07","12:15","12:23","12:31","12:39","12:47","12:55","13:03","13:11","13:19","13:27","13:35","13:43","13:51","13:59","14:07","14:15","14:23","14:31","14:39","14:47","14:55","15:03","15:11","15:19","15:27","15:35","15:43","15:51","15:59","16:06","16:12","16:19","16:24","16:30","16:35","16:39","16:45","16:50","16:54","17:00","17:05","17:10","17:15","17:20","17:24","17:30","17:35","17:40","17:45","17:50","17:55","18:00","18:07","18:13","18:19","18:25","18:31","18:39","18:47","18:55","19:03","19:11","19:19","19:27","19:35","19:43","19:51","19:59","20:07","20:15","20:23","20:31","20:39","20:47","20:55","21:03","21:11","21:19","21:27","21:35","21:43","21:51","21:59","22:07","22:15","22:23","22:31","22:39","22:47","22:55","23:03","23:20","23:40","24:00"],
+formosa_red_up: ["05:58","06:11","06:19","06:27","06:35","06:43","06:48","06:53","06:58","07:02","07:06","07:10","07:14","07:18","07:22","07:26","07:32","07:37","07:42","07:47","07:52","07:57","08:01","08:05","08:09","08:13","08:17","08:21","08:27","08:32","08:38","08:44","08:51","08:57","09:03","09:10","09:17","09:24","09:28","09:33","09:40","09:48","09:56","10:04","10:12","10:20","10:28","10:36","10:44","10:52","11:00","11:08","11:16","11:24","11:32","11:40","11:48","11:56","12:04","12:12","12:20","12:28","12:36","12:44","12:52","13:00","13:08","13:16","13:24","13:32","13:40","13:48","13:56","14:04","14:12","14:20","14:28","14:36","14:44","14:52","15:00","15:08","15:16","15:24","15:32","15:40","15:48","15:56","16:04","16:12","16:20","16:28","16:36","16:41","16:46","16:50","16:54","16:59","17:03","17:08","17:12","17:17","17:21","17:26","17:30","17:35","17:39","17:44","17:48","17:53","17:57","18:02","18:06","18:11","18:15","18:20","18:24","18:29","18:33","18:38","18:42","18:48","18:54","19:02","19:10","19:16","19:22","19:26","19:32","19:37","19:42","19:48","19:56","20:04","20:12","20:20","20:28","20:36","20:44","20:52","21:00","21:08","21:16","21:24","21:32","21:40","21:48","21:56","22:04","22:12","22:20","22:28","22:36","22:44","22:52","23:00","23:08","23:16","23:36","23:56","24:21"],
+formosa_red_down: ["06:12","06:27","06:35","06:43","06:51","06:59","07:04","07:09","07:14","07:18","07:22","07:25","07:29","07:34","07:38","07:42","07:46","07:51","07:55","08:00","08:04","08:09","08:14","08:18","08:22","08:26","08:30","08:35","08:40","08:45","08:50","08:55","09:00","09:07","09:13","09:18","09:24","09:32","09:40","09:48","09:56","10:04","10:12","10:20","10:28","10:36","10:44","10:52","11:00","11:08","11:16","11:24","11:32","11:40","11:48","11:56","12:04","12:12","12:20","12:28","12:36","12:44","12:52","13:00","13:08","13:16","13:24","13:32","13:40","13:48","13:56","14:04","14:12","14:20","14:28","14:36","14:44","14:52","15:00","15:08","15:16","15:24","15:32","15:40","15:48","15:56","16:04","16:12","16:20","16:28","16:36","16:44","16:52","16:59","17:04","17:08","17:13","17:17","17:22","17:27","17:31","17:35","17:40","17:44","17:49","17:53","17:58","18:02","18:07","18:11","18:16","18:20","18:25","18:29","18:34","18:38","18:43","18:47","18:52","18:56","19:02","19:09","19:16","19:22","19:27","19:34","19:41","19:46","19:51","19:56","20:04","20:12","20:20","20:28","20:36","20:44","20:52","21:00","21:08","21:16","21:24","21:32","21:40","21:48","21:56","22:04","22:12","22:20","22:28","22:36","22:44","22:52","22:59","23:08","23:16","23:24","23:32","23:52","24:12","24:32"],
+formosa_orange_up: ["06:05","06:13","06:19","06:25","06:33","06:39","06:45","06:51","06:57","07:03","07:09","07:15","07:20","07:25","07:30","07:35","07:40","07:45","07:49","07:55","08:00","08:05","08:09","08:15","08:20","08:25","08:29","08:34","08:40","08:47","08:51","08:56","09:04","09:12","09:20","09:28","09:36","09:44","09:52","10:00","10:08","10:16","10:24","10:32","10:40","10:48","10:56","11:04","11:12","11:20","11:28","11:36","11:44","11:52","12:00","12:08","12:16","12:24","12:32","12:40","12:48","12:56","13:04","13:12","13:20","13:28","13:36","13:44","13:52","14:00","14:08","14:16","14:24","14:32","14:40","14:48","14:56","15:04","15:12","15:20","15:28","15:36","15:44","15:52","16:00","16:08","16:16","16:24","16:32","16:38","16:44","16:50","16:56","17:02","17:08","17:14","17:19","17:24","17:29","17:34","17:39","17:44","17:49","17:54","17:59","18:04","18:09","18:15","18:19","18:24","18:29","18:33","18:39","18:47","18:51","18:57","19:04","19:12","19:20","19:28","19:36","19:44","19:52","20:00","20:08","20:16","20:24","20:32","20:40","20:48","20:56","21:04","21:12","21:20","21:28","21:36","21:44","21:52","22:00","22:08","22:16","22:24","22:32","22:40","22:48","22:56","23:04","23:12","23:25","23:45","24:05"],
+formosa_orange_down: ["06:00","06:07","06:16","06:23","06:29","06:35","06:42","06:48","06:53","06:57","07:02","07:07","07:11","07:17","07:22","07:27","07:32","07:37","07:41","07:47","07:52","07:57","08:02","08:07","08:12","08:18","08:24","08:30","08:35","08:41","08:47","08:55","09:03","09:11","09:19","09:27","09:35","09:43","09:51","09:59","10:07","10:15","10:23","10:31","10:39","10:47","10:55","11:03","11:11","11:19","11:27","11:35","11:43","11:51","11:59","12:07","12:15","12:23","12:31","12:39","12:47","12:55","13:03","13:11","13:19","13:27","13:35","13:43","13:51","13:59","14:07","14:15","14:23","14:31","14:39","14:47","14:55","15:03","15:11","15:19","15:27","15:35","15:43","15:51","15:59","16:07","16:15","16:22","16:28","16:35","16:40","16:46","16:51","16:55","17:01","17:06","17:10","17:16","17:21","17:26","17:31","17:36","17:40","17:46","17:51","17:56","18:01","18:06","18:11","18:16","18:23","18:29","18:35","18:41","18:47","18:55","19:03","19:11","19:19","19:27","19:35","19:43","19:51","19:59","20:07","20:15","20:23","20:31","20:39","20:47","20:55","21:03","21:11","21:19","21:27","21:35","21:43","21:51","21:59","22:07","22:15","22:23","22:31","22:39","22:47","22:55","23:03","23:11","23:19","23:36","23:56","24:16"]
+};
+
+// 輔助函式：時間轉換
+function parseMinutes(tStr) {
+  const [h, m] = tStr.split(":").map(Number);
+  return h * 60 + m;
+}
+
+function formatTime(mins) {
+  let h = Math.floor(mins / 60) % 24;
+  let m = mins % 60;
+  return String(h).padStart(2, '0') + ":" + String(m).padStart(2, '0');
+}
+
+// 初始化選單
+let allStations = [];
+
+window.onload = function() {
+  const startSelect = document.getElementById("startStation");
+  const endSelect = document.getElementById("endStation");
+
+  redLine.forEach((st, idx) => {
+    allStations.push({ ...st, line: "red", lineIdx: idx });
+  });
+
+  orangeLine.forEach((st, idx) => {
+    allStations.push({ ...st, line: "orange", lineIdx: idx });
+  });
+
+  allStations.forEach((st, idx) => {
+    startSelect.add(new Option(st.name, idx));
+    endSelect.add(new Option(st.name, idx));
+  });
+
+  startSelect.selectedIndex = 0; // 預設 RK1 岡山車站
+  endSelect.selectedIndex = 30;  // 預設 O10 衛武營
+
+  const now = new Date();
+  document.getElementById("depTime").value = 
+    String(now.getHours()).padStart(2, '0') + ":" + String(now.getMinutes()).padStart(2, '0');
+};
+
+// 查詢單一最佳班次
+function findNextTrain(lineKey, startOffset, targetDepMins) {
+  const list = timetables[lineKey];
+  for (let tStr of list) {
+    const termDepMin = parseMinutes(tStr);
+    const stationDepMin = termDepMin + startOffset;
+    if (stationDepMin >= targetDepMins) {
+      return stationDepMin;
+    }
+  }
+  return null;
+}
+
+// 專為美麗島站查詢接下來的兩班車
+function findNextTwoTrainsFromFormosa(formosaKey, targetDepMins) {
+  const list = timetables[formosaKey];
+  const results = [];
+  for (let tStr of list) {
+    const depMin = parseMinutes(tStr);
+    if (depMin >= targetDepMins) {
+      results.push(depMin);
+      if (results.length === 2) break;
+    }
+  }
+  return results;
+}
+
+// 票價階梯計算
+function getFareByTime(travelMinutes) {
+  if (travelMinutes <= 0) return 0;
+  if (travelMinutes <= 6) return 20;
+  if (travelMinutes <= 10) return 25;
+  if (travelMinutes <= 14) return 30;
+  if (travelMinutes <= 18) return 35;
+  if (travelMinutes <= 22) return 40;
+  if (travelMinutes <= 26) return 45;
+  if (travelMinutes <= 29) return 50;
+  if (travelMinutes <= 33) return 55;
+  return 60;
+}
+
+// 主計算邏輯
+function calculateRoute() {
+  const sObj = allStations[document.getElementById("startStation").value];
+  const eObj = allStations[document.getElementById("endStation").value];
+  const depTimeStr = document.getElementById("depTime").value;
+
+  if (sObj.id === eObj.id || (sObj.line !== eObj.line && (sObj.id === "R10" && eObj.id === "O5" || sObj.id === "O5" && eObj.id === "R10"))) {
+    alert("出發站與到達站相同或為同站轉乘！");
+    return;
+  }
+
+  if (!depTimeStr) {
+    alert("請選擇預計出發時間！");
+    return;
+  }
+
+  const userMins = parseMinutes(depTimeStr);
+  const resultBox = document.getElementById("result");
+  const transferDetail = document.getElementById("transferDetail");
+
+  // 情境 A：同線搭乘
+  if (sObj.line === eObj.line) {
+    const isRed = sObj.line === "red";
+    const isDown = sObj.lineIdx < eObj.lineIdx;
+    let lineKey = "";
+    let startOffset = 0;
+    let dirName = "";
+    if (isRed) {
+      lineKey = isDown ? "red_down" : "red_up";
+      startOffset = isDown ? sObj.time : (50 - sObj.time);
+      dirName = isDown ? "下行 (往小港)" : "上行 (往岡山車站)";
+    } else {
+      lineKey = isDown ? "orange_up" : "orange_down";
+      startOffset = isDown ? sObj.time : (24 - sObj.time);
+      dirName = isDown ? "上行 (往大寮)" : "下行 (往哈瑪星)";
+    }
+
+    const rideDuration = Math.abs(eObj.time - sObj.time);
+    const rideDistance = Math.abs(eObj.dist - sObj.dist).toFixed(2);
+    const depMin = findNextTrain(lineKey, startOffset, userMins);
+
+    if (depMin === null) {
+      alert("您選擇的時間已過今日末班車！");
+      return;
+    }
+
+    const arrMin = depMin + rideDuration;
+    let fare = 0;
+    if (isRed && (sObj.lineIdx === 0 || eObj.lineIdx === 0)) {
+      fare = sObj.lineIdx === 0 ? eObj.fareRK1 : sObj.fareRK1;
+    } else {
+      fare = getFareByTime(rideDuration);
+    }
+
+    document.getElementById("routeType").innerHTML = `直達車（${dirName}）`;
+    document.getElementById("trainDep").innerText = formatTime(depMin);
+    document.getElementById("trainArr").innerText = formatTime(arrMin);
+    document.getElementById("duration").innerText = rideDuration + " 分鐘";
+    document.getElementById("distance").innerText = rideDistance + " 公里";
+    document.getElementById("fare").innerText = fare + " 元";
+    transferDetail.style.display = "none";
+  } 
+  // 情境 B：跨線轉乘（經美麗島站 R10/O5）
+  else {
+    const isStartRed = sObj.line === "red";
+    const mRedIdx = 16;
+    const mOrangeIdx = 3;
+
+    // --- 第一段：起點 -> 美麗島 ---
+    const isSeg1Down = isStartRed ? (sObj.lineIdx < mRedIdx) : (sObj.lineIdx < mOrangeIdx);
+    let seg1Key = "";
+    let seg1StartOffset = 0;
+    let seg1DirName = "";
+
+    if (isStartRed) {
+      seg1Key = isSeg1Down ? "red_down" : "red_up";
+      seg1StartOffset = isSeg1Down ? sObj.time : (50 - sObj.time);
+      seg1DirName = isSeg1Down ? "下行 (往小港)" : "上行 (往岡山車站)";
+    } else {
+      seg1Key = isSeg1Down ? "orange_up" : "orange_down";
+      seg1StartOffset = isSeg1Down ? sObj.time : (24 - sObj.time);
+      seg1DirName = isSeg1Down ? "上行 (往大寮)" : "下行 (往哈瑪星)";
+    }
+
+    const seg1Ride = Math.abs((isStartRed ? redLine[mRedIdx].time : orangeLine[mOrangeIdx].time) - sObj.time);
+    const seg1Dist = Math.abs((isStartRed ? redLine[mRedIdx].dist : orangeLine[mOrangeIdx].dist) - sObj.dist);
+    const seg1DepMin = findNextTrain(seg1Key, seg1StartOffset, userMins);
+
+    if (seg1DepMin === null) {
+      alert("您選擇的時間已過第一段路線末班車！");
+      return;
+    }
+
+    const seg1ArrMin = seg1DepMin + seg1Ride;
+
+    // --- 第二段：美麗島 -> 終點 ---
+    const transferBuffer = 3;
+    const minTransferTime = seg1ArrMin + transferBuffer;
+
+    const isSeg2Down = isStartRed ? (mOrangeIdx < eObj.lineIdx) : (mRedIdx < eObj.lineIdx);
+    let formosaKey = "";
+    let seg2DirName = "";
+
+    if (!isStartRed) { // 第二段是紅線
+      formosaKey = isSeg2Down ? "formosa_red_down" : "formosa_red_up";
+      seg2DirName = isSeg2Down ? "下行 (往小港)" : "上行 (往岡山車站)";
+    } else { // 第二段是橘線
+      formosaKey = isSeg2Down ? "formosa_orange_up" : "formosa_orange_down";
+      seg2DirName = isSeg2Down ? "上行 (往大寮)" : "下行 (往哈瑪星)";
+    }
+
+    const seg2Ride = Math.abs(eObj.time - (isStartRed ? orangeLine[mOrangeIdx].time : redLine[mRedIdx].time));
+    const seg2Dist = Math.abs(eObj.dist - (isStartRed ? orangeLine[mOrangeIdx].dist : redLine[mRedIdx].dist));
+    
+    // 計算總距離
+    const totalDist = (seg1Dist + seg2Dist).toFixed(2);
+
+    const seg2DepTrains = findNextTwoTrainsFromFormosa(formosaKey, minTransferTime);
+
+    if (seg2DepTrains.length === 0) {
+      alert("抵達美麗島後已無銜接的第二段末班車！");
+      return;
+    }
+
+    // 第一班最佳銜接班次
+    const seg2DepMin1 = seg2DepTrains[0];
+    const seg2ArrMin1 = seg2DepMin1 + seg2Ride;
+    const totalDuration1 = seg2ArrMin1 - seg1DepMin;
+
+    // 票價計算
+    const totalRideTime = seg1Ride + seg2Ride;
+    let fare = getFareByTime(totalRideTime);
+    if (sObj.id === "RK1" || eObj.id === "RK1") {
+      fare = Math.min(60, (sObj.id === "RK1" ? redLine[mRedIdx].fareRK1 : eObj.fareRK1) + (seg2Ride >= 15 ? 15 : 10));
+    }
+
+    // 顯示主結果
+    document.getElementById("routeType").innerHTML = '轉乘行程 <span class="transfer-tag">美麗島轉乘</span>';
+    document.getElementById("trainDep").innerText = formatTime(seg1DepMin);
+    document.getElementById("trainArr").innerText = formatTime(seg2ArrMin1);
+    document.getElementById("duration").innerText = totalDuration1 + " 分鐘 (含轉乘)";
+    document.getElementById("distance").innerText = totalDist + " 公里";
+    document.getElementById("fare").innerText = fare + " 元";
+
+    // 構建轉乘明細（含段落距離）
+    let detailHTML = `
+      <strong>第一段：</strong>${sObj.name} → 美麗島<br>
+      • 方向：${seg1DirName}<br>
+      • 距離：<strong>${seg1Dist.toFixed(2)} 公里</strong><br>
+      • 出發/抵達：<strong>${formatTime(seg1DepMin)}</strong> 發車，於 <strong>${formatTime(seg1ArrMin)}</strong> 抵達美麗島<br>
+      <hr style="border:0; border-top:1px solid #d0e3ff; margin:8px 0;">
+      <strong>第二段轉乘：</strong>美麗島 → ${eObj.name}<br>
+      • 方向：${seg2DirName}<br>
+      • 距離：<strong>${seg2Dist.toFixed(2)} 公里</strong><br>
+      • 轉乘時間：預留 3 分鐘（最早可搭乘 ${formatTime(minTransferTime)} 以後班次）<br>
+      • <strong>【首選班次】</strong>美麗島發車 <strong>${formatTime(seg2DepMin1)}</strong> → 抵達 ${eObj.name}（<strong>${formatTime(seg2ArrMin1)}</strong>）
+    `;
+
+    // 備選班次
+    if (seg2DepTrains.length > 1) {
+      const seg2DepMin2 = seg2DepTrains[1];
+      const seg2ArrMin2 = seg2DepMin2 + seg2Ride;
+      detailHTML += `
+        <div class="alt-option">
+          • <strong>【備選班次】</strong>美麗島發車 <strong>${formatTime(seg2DepMin2)}</strong> → 抵達 ${eObj.name}（<strong>${formatTime(seg2ArrMin2)}</strong>）
+        </div>
+      `;
+    }
+
+    transferDetail.innerHTML = detailHTML;
+    transferDetail.style.display = "block";
+  }
+
+  resultBox.style.display = "block";
+}
+</script>
+
+</body>
+</html>
