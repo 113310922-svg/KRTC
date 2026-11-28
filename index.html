@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>高雄捷運紅橘全線行程與票價計算器測試版</title>
+<title>高雄捷運列車時刻查詢測試版</title>
 <style>
 * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
 body { background-color: #f0f2f5; padding: 20px; margin: 0; }
@@ -26,7 +26,7 @@ button:hover { background-color: #0052a3; }
 <body>
 
 <div class="card">
-<h2>高雄捷運紅橘全線計算器.bata</h2>
+<h2>高雄捷運列車時刻查詢.beta</h2>
 
 <div class="form-group">
 <label for="startStation">出發站：</label>
@@ -250,7 +250,7 @@ function calculateRoute() {
       fare = getFareByTime(rideDuration);
     }
 
-    document.getElementById("routeType").innerHTML = `直達車（${dirName}）`;
+    document.getElementById("routeType").innerHTML = `無須轉乘（${dirName}）`;
     document.getElementById("trainDep").innerText = formatTime(depMin);
     document.getElementById("trainArr").innerText = formatTime(arrMin);
     document.getElementById("duration").innerText = rideDuration + " 分鐘";
