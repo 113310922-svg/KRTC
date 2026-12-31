@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>全球跨年煙火倒數模擬器 2027 | 台北 101 & 高雄夢時代</title>
+    <title>全球跨年煙火倒數模擬器 2027</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Fonts: Inter & Noto Sans TC -->
@@ -116,6 +116,148 @@
         #hotelOverlay.visible { opacity: 1; }
         .ui-fade { transition: opacity 0.35s ease, transform 0.35s ease; }
         .ui-hidden { opacity: 0 !important; pointer-events: none !important; transform: translateY(16px); }
+
+        /* 訪客即時偵測面板 (可展開收合抽屜) */
+        #visitorPanelWrapper {
+            position: fixed;
+            bottom: 54px;
+            left: 50%;
+            transform: translateX(-50%) translateY(120%);
+            width: calc(100% - 16px);
+            max-width: 780px;
+            max-height: 75vh;
+            overflow-y: auto;
+            z-index: 35;
+            transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.25s ease;
+            opacity: 0;
+            pointer-events: none;
+        }
+        #visitorPanelWrapper.open {
+            transform: translateX(-50%) translateY(0);
+            opacity: 1;
+            pointer-events: auto;
+        }
+        #visitor-info-box {
+            width: 100%;
+            background: rgba(10, 14, 24, 0.92);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            border-radius: 18px;
+            padding: 18px 20px;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+            color: #e4e8f0;
+        }
+        .panel-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            padding-bottom: 12px;
+            margin-bottom: 14px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .panel-title {
+            font-size: 15px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            color: #f8fafc;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #22c55e;
+            box-shadow: 0 0 10px rgba(34, 197, 94, 0.85);
+            animation: vPulse 2s infinite;
+        }
+        @keyframes vPulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.4; }
+        }
+        .time-badge {
+            font-size: 11px;
+            color: #cbd5e1;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 3px 10px;
+            border-radius: 999px;
+        }
+        .section-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px;
+        }
+        .v-card {
+            background: rgba(255, 255, 255, 0.035);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 12px;
+            padding: 12px 14px;
+        }
+        .v-card.full { grid-column: 1 / -1; }
+        .v-card-title {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #94a3b8;
+            margin-bottom: 8px;
+            font-weight: 700;
+        }
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 10px;
+            font-size: 12.5px;
+            line-height: 1.5;
+            padding: 4px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        .info-row:last-child { border-bottom: none; }
+        .info-label { color: #94a3b8; white-space: nowrap; flex-shrink: 0; }
+        .info-value { color: #f1f5f9; text-align: right; word-break: break-word; font-variant-numeric: tabular-nums; }
+        .gps-area {
+            margin-top: 8px;
+            padding-top: 8px;
+            border-top: 1px dashed rgba(255, 255, 255, 0.12);
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        #btn-gps {
+            align-self: flex-start;
+            font-size: 12px;
+            font-weight: 600;
+            padding: 5px 12px;
+            border: 1px solid rgba(56, 189, 248, 0.45);
+            border-radius: 8px;
+            background: rgba(56, 189, 248, 0.15);
+            color: #7dd3fc;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        #btn-gps:hover {
+            background: rgba(56, 189, 248, 0.28);
+            border-color: rgba(56, 189, 248, 0.8);
+            color: #e0f2fe;
+        }
+        #v-gps-result {
+            font-size: 12px;
+            color: #cbd5e1;
+            line-height: 1.45;
+            display: none;
+            background: rgba(0, 0, 0, 0.35);
+            padding: 6px 10px;
+            border-radius: 8px;
+        }
+        @media (max-width: 640px) {
+            #visitor-info-box { padding: 14px 12px; }
+            .section-grid { grid-template-columns: 1fr; }
+        }
     </style>
 </head>
 <body class="relative">
@@ -259,17 +401,127 @@
         </div>
     </div>
 
-    <!-- Pinned Bottom Bar (置底專屬高亮按鈕: 延平街阿伯煎鳥蛋 & 自創高捷時刻表) -->
-    <footer class="fixed bottom-0 left-0 right-0 z-30 glass-panel border-t border-amber-400/35 px-3 py-2 flex items-center justify-center gap-3 md:gap-6">
+    <!-- Pinned Bottom Bar (置底專屬高亮按鈕 + 訪客偵測面板 + 計數器) -->
+    <footer class="fixed bottom-0 left-0 right-0 z-30 glass-panel border-t border-amber-400/35 px-2 md:px-3 py-2 flex flex-wrap items-center justify-center gap-2 md:gap-4">
         <a href="https://sites.google.com/view/anpingbirdegg/%E9%A6%96%E9%A0%81" target="_blank" rel="noopener"
-           class="fx-btn bg-gradient-to-r from-rose-500 via-orange-500 to-amber-500 text-white font-black px-4 md:px-6 py-1.5 rounded-full text-xs md:text-sm shadow-[0_0_20px_rgba(244,63,94,0.55)] flex items-center gap-1.5">
+           class="fx-btn bg-gradient-to-r from-rose-500 via-orange-500 to-amber-500 text-white font-black px-3 md:px-5 py-1.5 rounded-full text-xs md:text-sm shadow-[0_0_20px_rgba(244,63,94,0.55)] flex items-center gap-1.5">
             <span>🍳</span><span>延平街阿伯煎鳥蛋</span>
         </a>
         <a href="https://krtc.vercel.app/" target="_blank" rel="noopener"
-           class="fx-btn bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500 text-white font-black px-4 md:px-6 py-1.5 rounded-full text-xs md:text-sm shadow-[0_0_20px_rgba(20,184,166,0.55)] flex items-center gap-1.5">
+           class="fx-btn bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500 text-white font-black px-3 md:px-5 py-1.5 rounded-full text-xs md:text-sm shadow-[0_0_20px_rgba(20,184,166,0.55)] flex items-center gap-1.5">
             <span>🚇</span><span>自創高捷時刻表</span>
         </a>
+        <button id="toggleVisitorBtn" type="button"
+                class="fx-btn glass-btn text-sky-200 font-bold px-3 py-1.5 rounded-full text-xs md:text-sm flex items-center gap-1.5 border border-sky-400/40">
+            <span class="status-dot"></span><span>訪客偵測面板</span>
+        </button>
+        <div id="footer-counter" class="text-[11px] md:text-xs text-amber-200 font-mono px-2.5 py-1 rounded-full bg-white/5 border border-white/10"></div>
     </footer>
+
+    <!-- Collapsible Visitor Info Panel Drawer -->
+    <div id="visitorPanelWrapper">
+        <div id="visitor-info-box">
+            <div class="panel-header">
+                <div class="panel-title">
+                    <span class="status-dot"></span>
+                    訪客即時偵測面板
+                </div>
+                <div class="flex items-center gap-2">
+                    <div class="time-badge" id="v-time">讀取中...</div>
+                    <button id="closeVisitorBtn" type="button" class="fx-btn glass-btn rounded-lg px-2 py-0.5 text-xs text-slate-300 hover:text-white">✕</button>
+                </div>
+            </div>
+
+            <div class="section-grid">
+                <!-- 網路與位置 -->
+                <div class="v-card">
+                    <div class="v-card-title">🌐 網路與位置</div>
+                    <div class="info-row">
+                        <span class="info-label">你的 IP</span>
+                        <span class="info-value" id="v-ip">讀取中...</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">電信業者</span>
+                        <span class="info-value" id="v-isp">讀取中...</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">約略位置</span>
+                        <span class="info-value" id="v-loc">讀取中...</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">經緯座標</span>
+                        <span class="info-value" id="v-coord">讀取中...</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">網路環境</span>
+                        <span class="info-value" id="v-net">偵測中...</span>
+                    </div>
+                    <div class="gps-area">
+                        <button id="btn-gps" type="button" class="fx-btn">📍 點此測試 GPS 精準地址</button>
+                        <div id="v-gps-result"></div>
+                    </div>
+                </div>
+
+                <!-- 瀏覽狀態與系統 -->
+                <div class="v-card">
+                    <div class="v-card-title">💻 系統與連線</div>
+                    <div class="info-row">
+                        <span class="info-label">停留時間</span>
+                        <span class="info-value" id="v-stay">0 秒</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">訪客來源</span>
+                        <span class="info-value" id="v-ref">偵測中...</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">作業系統</span>
+                        <span class="info-value" id="v-os">偵測中...</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">使用裝置</span>
+                        <span class="info-value" id="v-device">偵測中...</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">瀏覽器</span>
+                        <span class="info-value" id="v-browser">偵測中...</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">系統主題</span>
+                        <span class="info-value" id="v-theme">偵測中...</span>
+                    </div>
+                </div>
+
+                <!-- 硬體規格 -->
+                <div class="v-card full">
+                    <div class="v-card-title">⚙️ 硬體與螢幕規格</div>
+                    <div class="info-row">
+                        <span class="info-label">螢幕解析度</span>
+                        <span class="info-value" id="v-screen">偵測中...</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">觸控規格</span>
+                        <span class="info-value" id="v-touch">偵測中...</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">CPU / 記憶體</span>
+                        <span class="info-value" id="v-hw">偵測中...</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">網頁空間配額</span>
+                        <span class="info-value" id="v-rom">偵測中...</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">顯示晶片</span>
+                        <span class="info-value" id="v-gpu">偵測中...</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">電池狀態</span>
+                        <span class="info-value" id="v-battery">偵測中...</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
 
     <script>
         /**
@@ -278,7 +530,7 @@
          * -----------------------------------------------------------------
          */
         const CITIES = [
-            { id: 'taipei',    name: '台北 101',           flag: '🇹🇼', tz: 'Asia/Taipei',      theme: ['#020806', '#051510', '#0a241b'] },
+            { id: 'taipei',    name: '台北 101',           flag: '🇹🇼', tz: 'Asia/Taipei',      theme: ['#010302', '#030c09', '#061812'] },
             { id: 'kaohsiung', name: '雄嗨趴．高雄夢時代', flag: '🎡', tz: 'Asia/Taipei',      theme: ['#05020d', '#110624', '#1d0a36'] },
             { id: 'tokyo',     name: '東京鐵塔',           flag: '🇯🇵', tz: 'Asia/Tokyo',       theme: ['#050814', '#171123', '#2d142c'] },
             { id: 'sydney',    name: '雪梨歌劇院',         flag: '🇦🇺', tz: 'Australia/Sydney', theme: ['#030d1f', '#0b223d', '#163554'] },
@@ -313,7 +565,6 @@
             lastDragLaunchTime: 0,
             uiVisible: true,
             skyGlow: { r: 0, g: 0, b: 0, alpha: 0 },
-            // Hotel fast lift to midpoint (0 -> 100%, stops at 52F)
             hotelProgress: 0,
             lastMidnightTriggeredYear: null,
             ferrisAngle: 0,
@@ -437,7 +688,6 @@
                 speed: Math.random() * 0.02 + 0.008
             }));
 
-            // Generate dense radiating urban blocks for Aerial Bird's-Eye view
             cityBlocks = [];
             for (let i = 0; i < 240; i++) {
                 cityBlocks.push({
@@ -525,7 +775,6 @@
             }
         }
 
-        // Universal button click spark burst directly onto the main high-brightness canvas
         function spawnUiClickBurst(x, y) {
             const cols = ['#fde047', '#38bdf8', '#f472b6', '#86efac', '#ffffff'];
             for (let i = 0; i < 24; i++) {
@@ -540,14 +789,12 @@
                 sfx.playUiChime();
                 const x = e.clientX;
                 const y = e.clientY;
-                // Glowing shockwave ring
                 const ripple = document.createElement('div');
                 ripple.className = 'click-ripple';
                 ripple.style.left = `${x}px`;
                 ripple.style.top = `${y}px`;
                 document.body.appendChild(ripple);
                 setTimeout(() => ripple.remove(), 580);
-                // Canvas firework sparks
                 spawnUiClickBurst(x, y);
             });
         }
@@ -597,7 +844,6 @@
             state.cameraShake = Math.min(5, state.cameraShake + intensity * 6);
         }
 
-        // 9 Distinct Firework Shapes
         function createExplosion(x, y, palette, pattern = 'chrysanthemum', sizeMul = 1.0) {
             addSkyFlash(palette[0], 0.14 * sizeMul);
             sfx.playExplosion(0.18 * sizeMul);
@@ -663,25 +909,21 @@
                     particles.push(new BrightParticle(x, y, Math.cos(a) * spd, Math.sin(a) * spd, '#fef08a', 2.0, 0.022, 0.08, true, 6));
                 }
             } else if (pattern === 'smiley') {
-                // Smiley Face burst: outer circle + left eye + right eye + smiling arc
                 for (let i = 0; i < 48; i++) {
                     const a = (Math.PI * 2 * i) / 48;
                     particles.push(new BrightParticle(x, y, Math.cos(a) * 5.2 * s, Math.sin(a) * 5.2 * s, '#fde047', 2.4, 0.013, 0.032, true, 7));
                 }
-                // Eyes
                 [[-1.8, -1.6], [1.8, -1.6]].forEach(([ex, ey]) => {
                     for (let k = 0; k < 8; k++) {
                         const a = (Math.PI * 2 * k) / 8;
                         particles.push(new BrightParticle(x, y, (ex + Math.cos(a) * 0.45) * s, (ey + Math.sin(a) * 0.45) * s, '#ffffff', 2.4, 0.013, 0.032, true, 6));
                     }
                 });
-                // Smile arc
                 for (let i = 0; i <= 18; i++) {
                     const a = Math.PI * 0.2 + (Math.PI * 0.6 * i) / 18;
                     particles.push(new BrightParticle(x, y, Math.cos(a) * 3.0 * s, (Math.sin(a) * 2.5 + 0.3) * s, '#fef08a', 2.5, 0.013, 0.032, true, 7));
                 }
             } else {
-                // Dense Chrysanthemum
                 for (let i = 0; i < 82; i++) {
                     const a = (Math.PI * 2 * i) / 82 + (Math.random() - 0.5) * 0.08;
                     const spd = (Math.random() * 5.4 + 1.8) * s;
@@ -690,7 +932,6 @@
             }
         }
 
-        // Skywriting Dot-Matrix Firework ("2026", "2027", "新年快樂", "HAPPY NEW YEAR") - Lowered near center
         function fireTextFirework(word) {
             const off = document.createElement('canvas');
             off.width = 760;
@@ -709,7 +950,6 @@
             const step = 6;
             const scale = Math.min(width * 0.86 / off.width, 1.05);
             const baseX = width / 2;
-            // Lowered significantly: 48% - 54% from top, prominently centered alongside landmarks
             const baseY = height * (0.48 + (Math.random() - 0.5) * 0.06);
             const pal = state.cityId === 'kaohsiung' ? PALETTES.dreamPurple : PALETTES.taipeiGoldGreen;
 
@@ -734,7 +974,6 @@
             }
         }
 
-        // Dense Full-Row Sideways Volleys shooting straight OUT to Left & Right from Taipei 101
         function fireTaipei101DenseSideVolley() {
             const cx = width / 2;
             const groundY = height * state.camGroundRatio;
@@ -745,7 +984,6 @@
             sfx.playExplosion(0.2);
 
             if (state.angleId === 'aerial') {
-                // Match attached aerial photo: dense 360° radiating emerald, cyan-blue, white-gold & magenta/red streaks
                 for (let i = 0; i < 96; i++) {
                     const a = (Math.PI * 2 * i) / 96 + (Math.random() - 0.5) * 0.06;
                     const spd = 4.2 + Math.random() * 9.5;
@@ -755,7 +993,6 @@
                 return;
             }
 
-            // Full row horizontal & diagonal fan bursts straight out to BOTH sides
             for (let tier = 0; tier < 8; tier++) {
                 const y = groundY - (90 + tier * 34) * s;
                 const offsetX = 28 * s;
@@ -808,7 +1045,6 @@
             ctx.save();
             ctx.translate(cx, cy);
 
-            // Oblique 3D-like tilted glowing city street grid (NOT flat 90° top-down)
             ctx.save();
             ctx.scale(1, 0.42);
             ctx.rotate(-0.18);
@@ -826,7 +1062,6 @@
             ctx.globalAlpha = 1;
             ctx.restore();
 
-            // Soft atmospheric haze around the slanted tower
             const haze = ctx.createRadialGradient(0, -80, 15, 0, -80, 290);
             haze.addColorStop(0, 'rgba(134, 239, 172, 0.22)');
             haze.addColorStop(0.5, 'rgba(56, 189, 248, 0.12)');
@@ -835,7 +1070,6 @@
             ctx.beginPath(); ctx.arc(0, -80, 290, 0, Math.PI * 2); ctx.fill();
 
             if (cityId === 'taipei') {
-                // Angled 3D-like slanted Taipei 101 view from elevated drone
                 for (let i = 0; i < 8; i++) {
                     const y = 30 - i * 30;
                     const w = 44 - i * 2.2;
@@ -858,7 +1092,6 @@
                 ctx.beginPath(); ctx.arc(10, -270, 5, 0, Math.PI * 2); ctx.fill();
                 ctx.shadowBlur = 0;
             } else if (cityId === 'kaohsiung') {
-                // Tilted Dream Mall & glowing purple Ferris Wheel
                 ctx.shadowColor = '#38bdf8'; ctx.shadowBlur = 22;
                 ctx.fillStyle = 'rgba(29, 78, 216, 0.78)';
                 ctx.beginPath();
@@ -1026,7 +1259,6 @@
             document.getElementById('countdownTimer').innerHTML = '2027<span class="text-lg md:text-2xl text-amber-300"> 慶典進行中</span>';
             if (state.cityId === 'taipei') fireTaipei101DenseSideVolley();
             else fireDreamMallPanoramicShow();
-            // Integrated skywriting burst right at the start of the show
             setTimeout(() => fireTextFirework(TEXT_WORDS[textWordIndex++ % TEXT_WORDS.length]), 900);
         }
 
@@ -1059,20 +1291,15 @@
             lastFrameTime = now;
             const city = CITIES.find(c => c.id === state.cityId);
 
-            // Refined Camera Angles
             let targetScale = 1.05;
             let targetGround = 0.85;
             if (state.angleId === 'street') {
                 targetScale = 1.15;
                 targetGround = 0.86;
             } else if (state.angleId === 'distance') {
-                // Moderately zoomed out (NOT too tiny/far!)
                 targetScale = 0.62;
                 targetGround = 0.80;
             } else if (state.angleId === 'hotel') {
-                // Fast smooth lift to midpoint:
-                // Taipei 101 & other cities -> 18F to 52F
-                // Kaohsiung Dream Mall (雄嗨趴) -> lowered by >45% (stops at 18F eye-level with Ferris wheel!)
                 if (state.hotelProgress < 1) {
                     state.hotelProgress = Math.min(1, state.hotelProgress + dt * 0.75);
                 }
@@ -1199,7 +1426,7 @@
                 btn.innerHTML = `<span>${a.icon}</span><span>${a.label}</span>`;
                 btn.addEventListener('click', () => {
                     state.angleId = a.id;
-                    if (a.id === 'hotel') state.hotelProgress = 0; // fast lift to 52F
+                    if (a.id === 'hotel') state.hotelProgress = 0;
                     document.getElementById('hotelOverlay').classList.toggle('visible', a.id === 'hotel');
                     Array.from(angleContainer.children).forEach(el => el.classList.remove('active'));
                     btn.classList.add('active');
@@ -1207,7 +1434,6 @@
                 angleContainer.appendChild(btn);
             });
 
-            // Attach click sparkle/ripple/chime FX to EVERY button & link on page
             document.querySelectorAll('.fx-btn').forEach(attachUniversalButtonFX);
         }
 
@@ -1246,7 +1472,6 @@
 
         function triggerSkyClickFirework(x, y, isDrag = false) {
             if (!state.clickFireworkEnabled) return;
-            // Instant click ring ripple + mini spark burst at cursor
             if (!isDrag) {
                 const ripple = document.createElement('div');
                 ripple.className = 'click-ripple';
@@ -1256,7 +1481,6 @@
                 setTimeout(() => ripple.remove(), 580);
                 spawnUiClickBurst(x, y);
             }
-            // 20% chance on single click to fire an integrated skywriting text firework
             if (!isDrag && Math.random() < 0.2) {
                 fireTextFirework(TEXT_WORDS[textWordIndex++ % TEXT_WORDS.length]);
                 return;
@@ -1295,5 +1519,206 @@
         buildButtons();
         window.onload = () => { requestAnimationFrame(animate); };
     </script>
+
+    <!-- 訪客即時偵測面板邏輯 -->
+    <script>
+    (async function() {
+        const wrapper = document.getElementById('visitorPanelWrapper');
+        document.getElementById('toggleVisitorBtn').addEventListener('click', () => {
+            wrapper.classList.toggle('open');
+        });
+        document.getElementById('closeVisitorBtn').addEventListener('click', () => {
+            wrapper.classList.remove('open');
+        });
+
+        function updateClock() {
+            const now = new Date();
+            const dateStr = now.toLocaleDateString('zh-TW', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'short' });
+            const timeStr = now.toLocaleTimeString('zh-TW', { hour12: false });
+            let lunarStr = '';
+            try {
+                lunarStr = ' · ' + new Intl.DateTimeFormat('zh-TW-u-ca-chinese', { month: 'long', day: 'numeric' }).format(now);
+            } catch (e) {}
+            document.getElementById('v-time').textContent = `${dateStr} ${timeStr}${lunarStr}`;
+        }
+        updateClock();
+        setInterval(updateClock, 1000);
+
+        const startTime = Date.now();
+        setInterval(() => {
+            const sec = Math.floor((Date.now() - startTime) / 1000);
+            const m = Math.floor(sec / 60);
+            const s = sec % 60;
+            document.getElementById('v-stay').textContent = m > 0 ? `${m} 分 ${s} 秒` : `${s} 秒`;
+        }, 1000);
+
+        const ref = document.referrer;
+        let refText = '直接輸入網址 / 書籤進入';
+        if (ref) {
+            try {
+                const u = new URL(ref);
+                refText = u.hostname.includes('google') ? 'Google 搜尋' : u.hostname;
+            } catch (e) { refText = ref; }
+        }
+        document.getElementById('v-ref').textContent = refText;
+
+        try {
+            const res = await fetch('https://get.geojs.io/v1/ip/geo.json');
+            const data = await res.json();
+            document.getElementById('v-ip').textContent = data.ip || '未知';
+            document.getElementById('v-isp').textContent = data.organization_name || '未知';
+            const place = [data.country, data.region, data.city].filter(Boolean).join(' ');
+            document.getElementById('v-loc').textContent = place || '未知';
+            document.getElementById('v-coord').textContent = (data.latitude && data.longitude)
+                ? `${data.latitude}, ${data.longitude} (IP 約略)` : '未知';
+        } catch (e) {
+            try {
+                const res2 = await fetch('https://ipwho.is/');
+                const data2 = await res2.json();
+                document.getElementById('v-ip').textContent = data2.ip || '未知';
+                document.getElementById('v-isp').textContent = (data2.connection && data2.connection.isp) || '未知';
+                const place2 = [data2.country, data2.region, data2.city].filter(Boolean).join(' ');
+                document.getElementById('v-loc').textContent = place2 || '未知';
+                document.getElementById('v-coord').textContent = (data2.latitude && data2.longitude)
+                    ? `${data2.latitude}, ${data2.longitude} (IP 約略)` : '未知';
+            } catch (err) {
+                document.getElementById('v-ip').textContent = '無法取得 (可能被阻擋)';
+                document.getElementById('v-isp').textContent = '無法取得';
+                document.getElementById('v-loc').textContent = '無法取得';
+                document.getElementById('v-coord').textContent = '無法取得';
+            }
+        }
+
+        document.getElementById('btn-gps').addEventListener('click', function() {
+            const resBox = document.getElementById('v-gps-result');
+            resBox.style.display = 'block';
+            if (!navigator.geolocation) {
+                resBox.textContent = '你的瀏覽器不支援 GPS 定位';
+                return;
+            }
+            resBox.textContent = '🛰️ 正在請求衛星定位權限...';
+            navigator.geolocation.getCurrentPosition(async (pos) => {
+                const lat = pos.coords.latitude.toFixed(6);
+                const lon = pos.coords.longitude.toFixed(6);
+                const acc = Math.round(pos.coords.accuracy);
+                document.getElementById('v-coord').textContent = `${lat}, ${lon} (誤差 ±${acc}m)`;
+                resBox.textContent = '🗺️ 正在解析街道地址...';
+                try {
+                    const geoRes = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}&accept-language=zh-TW`);
+                    const geoData = await geoRes.json();
+                    resBox.textContent = geoData.display_name ? `🏠 ${geoData.display_name}` : '已取得精準座標，但查無門牌資料';
+                } catch (e) {
+                    resBox.textContent = '已取得精準座標 (地址轉換服務暫時忙碌)';
+                }
+            }, () => {
+                resBox.textContent = '❌ 定位已取消或被瀏覽器拒絕';
+            }, { enableHighAccuracy: true, timeout: 10000 });
+        });
+
+        const ua = navigator.userAgent;
+        let os = '未知系統', device = '電腦 / 筆電', browser = '未知瀏覽器';
+        if (/Windows NT 10.0/.test(ua)) os = 'Windows 10 / 11';
+        else if (/Windows NT/.test(ua)) os = 'Windows';
+        else if (/Mac OS X/.test(ua) && !/iPhone|iPad|iPod/.test(ua)) os = 'macOS';
+        else if (/Android/.test(ua)) {
+            const match = ua.match(/Android\s([0-9\.]+)/);
+            os = match ? `Android ${match[1]}` : 'Android';
+            device = 'Android 手機 / 平板';
+        } else if (/iPhone/.test(ua)) {
+            const match = ua.match(/OS\s([0-9_]+)/);
+            os = match ? `iOS ${match[1].replace(/_/g, '.')}` : 'iOS';
+            device = 'iPhone';
+        } else if (/iPad/.test(ua)) { os = 'iPadOS'; device = 'iPad'; }
+        else if (/Linux/.test(ua)) os = 'Linux';
+
+        if (/Line\/([0-9\.]+)/i.test(ua)) browser = `LINE 內建瀏覽器 (${ua.match(/Line\/([0-9\.]+)/i)[1]})`;
+        else if (/Instagram/i.test(ua)) browser = 'Instagram 內建瀏覽器';
+        else if (/FBAN|FBAV/i.test(ua)) browser = 'Facebook 內建瀏覽器';
+        else if (/Edg\/([0-9\.]+)/.test(ua)) browser = `Edge ${ua.match(/Edg\/([0-9\.]+)/)[1]}`;
+        else if (/CriOS\/([0-9\.]+)/.test(ua)) browser = `Chrome (iOS) ${ua.match(/CriOS\/([0-9\.]+)/)[1]}`;
+        else if (/FxiOS\/([0-9\.]+)/.test(ua)) browser = `Firefox (iOS) ${ua.match(/FxiOS\/([0-9\.]+)/)[1]}`;
+        else if (/Firefox\/([0-9\.]+)/.test(ua)) browser = `Firefox ${ua.match(/Firefox\/([0-9\.]+)/)[1]}`;
+        else if (/Chrome\/([0-9\.]+)/.test(ua) && !/Edg|OPR/.test(ua)) browser = `Chrome ${ua.match(/Chrome\/([0-9\.]+)/)[1]}`;
+        else if (/Safari\/([0-9\.]+)/.test(ua) && !/Chrome/.test(ua)) {
+            const vMatch = ua.match(/Version\/([0-9\.]+)/);
+            browser = vMatch ? `Safari ${vMatch[1]}` : 'Safari';
+        }
+
+        if (navigator.userAgentData) {
+            try {
+                const hints = await navigator.userAgentData.getHighEntropyValues(['model', 'platform', 'platformVersion', 'fullVersionList']);
+                if (hints.platform === 'Windows' && hints.platformVersion) {
+                    const major = parseInt(hints.platformVersion.split('.')[0], 10);
+                    os = major >= 13 ? 'Windows 11' : 'Windows 10';
+                } else if (hints.platform === 'Android' && hints.platformVersion) {
+                    os = `Android ${hints.platformVersion.replace(/\.0\.0$/, '').replace(/\.0$/, '')}`;
+                }
+                if (hints.model && hints.model.trim() !== '') device = hints.model;
+                if (hints.fullVersionList && hints.fullVersionList.length > 0) {
+                    const realBrand = hints.fullVersionList.find(b => !/Not|Brand|Chromium/i.test(b.brand))
+                        || hints.fullVersionList.find(b => /Chromium/i.test(b.brand));
+                    if (realBrand) browser = `${realBrand.brand} ${realBrand.version}`;
+                }
+            } catch (e) {}
+        }
+
+        document.getElementById('v-os').textContent = os;
+        document.getElementById('v-device').textContent = device;
+        document.getElementById('v-browser').textContent = browser;
+
+        const dpr = window.devicePixelRatio || 1;
+        document.getElementById('v-screen').textContent = `${screen.width}×${screen.height} (視窗 ${window.innerWidth}×${window.innerHeight} / ${dpr}x)`;
+        const touch = navigator.maxTouchPoints || 0;
+        document.getElementById('v-touch').textContent = touch > 0 ? `支援 ${touch} 點觸控` : '無觸控 (滑鼠/鍵盤)';
+        const isDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        document.getElementById('v-theme').textContent = isDark ? '🌙 深色模式 (Dark)' : '☀️ 淺色模式 (Light)';
+
+        const cores = navigator.hardwareConcurrency ? `${navigator.hardwareConcurrency} 核心` : '未知核心';
+        const ram = navigator.deviceMemory ? `約 ${navigator.deviceMemory} GB` : '隱藏記憶體';
+        document.getElementById('v-hw').textContent = `${cores} / ${ram}`;
+
+        if (navigator.storage && navigator.storage.estimate) {
+            try {
+                const est = await navigator.storage.estimate();
+                document.getElementById('v-rom').textContent = `已用 ${(est.usage / (1024 * 1024)).toFixed(1)} MB / 可用 ${(est.quota / (1024 * 1024 * 1024)).toFixed(1)} GB`;
+            } catch (e) { document.getElementById('v-rom').textContent = '瀏覽器限制讀取'; }
+        } else { document.getElementById('v-rom').textContent = '瀏覽器不支援'; }
+
+        let gpu = '無法讀取';
+        try {
+            const glCanvas = document.createElement('canvas');
+            const gl = glCanvas.getContext('webgl') || glCanvas.getContext('experimental-webgl');
+            if (gl) {
+                const debugInfo = gl.getExtension('WEBGL_debug_renderer_info');
+                if (debugInfo) gpu = gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL).replace(/^ANGLE \((.+)\)$/, '$1');
+            }
+        } catch (e) {}
+        document.getElementById('v-gpu').textContent = gpu;
+
+        if (navigator.getBattery) {
+            try {
+                const battery = await navigator.getBattery();
+                const updateBattery = () => {
+                    document.getElementById('v-battery').textContent = `${Math.round(battery.level * 100)}% (${battery.charging ? '⚡充電中' : '🔋使用電池'})`;
+                };
+                updateBattery();
+                battery.addEventListener('levelchange', updateBattery);
+                battery.addEventListener('chargingchange', updateBattery);
+            } catch (e) { document.getElementById('v-battery').textContent = '瀏覽器限制讀取'; }
+        } else { document.getElementById('v-battery').textContent = '不支援 (如 iOS/Safari)'; }
+
+        const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+        if (conn) {
+            const rawType = conn.type && conn.type !== 'unknown' ? conn.type.toUpperCase() : '';
+            const effType = conn.effectiveType ? conn.effectiveType.toUpperCase() : '';
+            const typeLabel = rawType || (effType === '4G' ? '高速網路 (4G/Wi-Fi)' : effType);
+            const speed = conn.downlink ? (conn.downlink >= 10 ? '≥ 10 Mbps' : `約 ${conn.downlink} Mbps`) : '';
+            document.getElementById('v-net').textContent = [typeLabel, speed].filter(Boolean).join(' / ') || '未知';
+        } else { document.getElementById('v-net').textContent = '瀏覽器限制讀取'; }
+    })();
+    </script>
+
+    <!-- 訪客計數器 -->
+    <script src="https://counter.wrlcc.synology.me/counter.js" data-token="4648558284178ef773875344f0d193a8c7e52a416da82bb2ccb081095e3dc3ba" data-target="#footer-counter"></script>
 </body>
 </html>
