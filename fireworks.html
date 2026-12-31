@@ -1,0 +1,1819 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <script src="https://counter.wrlcc.synology.me/counter.js" data-token="4648558284178ef773875344f0d193a8c7e52a416da82bb2ccb081095e3dc3ba" data-target="#footer-counter"></script>
+    <title>全球跨年煙火倒數模擬器 2027</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Noto Sans TC -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #02040a;
+            font-family: 'Inter', 'Noto Sans TC', sans-serif;
+            color: #f8fafc;
+        }
+        #fireworksCanvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            display: block;
+            z-index: 1;
+            cursor: crosshair;
+        }
+        /* Glassmorphism Panels */
+        .glass-panel {
+            background: rgba(8, 12, 24, 0.68);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6);
+        }
+        /* Universal Interactive Button Styling */
+        .fx-btn {
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease, background 0.2s ease;
+        }
+        .fx-btn:hover {
+            transform: translateY(-2px) scale(1.03);
+            box-shadow: 0 0 18px rgba(251, 191, 36, 0.45);
+        }
+        .fx-btn:active {
+            transform: scale(0.92);
+        }
+        .glass-btn {
+            background: rgba(255, 255, 255, 0.09);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+        }
+        .glass-btn.active {
+            background: linear-gradient(135deg, rgba(251, 191, 36, 0.96), rgba(245, 158, 11, 0.96));
+            color: #0f172a;
+            border-color: rgba(254, 240, 138, 0.95);
+            font-weight: 800;
+            box-shadow: 0 0 22px rgba(251, 191, 36, 0.7);
+        }
+        .glass-btn.active-purple {
+            background: linear-gradient(135deg, rgba(217, 70, 239, 0.96), rgba(147, 51, 234, 0.96));
+            color: #ffffff;
+            border-color: rgba(245, 208, 254, 0.95);
+            font-weight: 800;
+            box-shadow: 0 0 22px rgba(217, 70, 239, 0.75);
+        }
+        /* Shockwave Click Ripple Ring */
+        .click-ripple {
+            position: fixed;
+            border-radius: 9999px;
+            border: 2.5px solid #fde047;
+            pointer-events: none;
+            z-index: 9999;
+            transform: translate(-50%, -50%) scale(0);
+            animation: rippleExpand 0.55s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+            box-shadow: 0 0 18px #fbbf24, inset 0 0 12px #f472b6;
+        }
+        @keyframes rippleExpand {
+            0%   { width: 12px; height: 12px; opacity: 1; transform: translate(-50%, -50%) scale(0.5); }
+            100% { width: 130px; height: 130px; opacity: 0; transform: translate(-50%, -50%) scale(1.2); }
+        }
+        /* Ultra-Bright Glowing Countdown Typography */
+        .countdown-glow {
+            text-shadow: 0 0 24px rgba(251, 191, 36, 0.75), 0 0 48px rgba(234, 88, 12, 0.5);
+            font-variant-numeric: tabular-nums;
+        }
+        .big-ten-anim {
+            animation: popInOut 1s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+            text-shadow: 0 0 45px rgba(254, 240, 138, 1), 0 0 110px rgba(244, 63, 94, 0.95);
+        }
+        @keyframes popInOut {
+            0% { transform: scale(0.3); opacity: 0; }
+            25% { transform: scale(1.15); opacity: 1; }
+            80% { transform: scale(1.0); opacity: 1; }
+            100% { transform: scale(1.4); opacity: 0; }
+        }
+        /* Luxury Hotel Window Frame Overlay */
+        #hotelOverlay {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 5;
+            opacity: 0;
+            transition: opacity 0.45s ease;
+        }
+        #hotelOverlay.visible { opacity: 1; }
+        .ui-fade { transition: opacity 0.35s ease, transform 0.35s ease; }
+        .ui-hidden { opacity: 0 !important; pointer-events: none !important; transform: translateY(16px); }
+    </style>
+</head>
+<body class="relative">
+
+    <!-- Main 60fps High-Brightness Canvas -->
+    <canvas id="fireworksCanvas"></canvas>
+
+    <!-- Luxury Hotel Window Frame Overlay (Fast Lift to 52F Midpoint) -->
+    <div id="hotelOverlay" class="flex flex-col justify-between">
+        <div class="h-10 md:h-12 w-full bg-gradient-to-b from-[#16100b] via-[#16100b]/90 to-transparent border-b border-amber-400/25 flex items-center justify-center relative">
+            <div class="w-2/5 h-1 bg-amber-300/35 rounded-full blur-[2px]"></div>
+            <div id="hotelFloorBadge" class="absolute right-4 md:right-12 top-2 glass-panel rounded-full px-3 py-0.5 text-[11px] md:text-xs font-mono font-bold text-amber-300 border border-amber-400/50 shadow-[0_0_16px_rgba(251,191,36,0.45)]">
+                🏨 飯店景觀樓層：<span id="hotelFloorText">18F</span> (<span id="hotelAltText">65m</span>)
+            </div>
+        </div>
+        <div class="flex-1 flex justify-between relative">
+            <div class="w-4 md:w-9 h-full bg-gradient-to-r from-[#0a0705] to-[#1a120c] border-r border-amber-400/20 shadow-2xl"></div>
+            <div class="w-1.5 md:w-2.5 h-full bg-[#0f0a07]/85 border-x border-white/10 absolute left-1/4 -translate-x-1/2"></div>
+            <div class="w-1.5 md:w-2.5 h-full bg-[#0f0a07]/85 border-x border-white/10 absolute right-1/4 translate-x-1/2"></div>
+            <div class="w-4 md:w-9 h-full bg-gradient-to-l from-[#0a0705] to-[#1a120c] border-l border-amber-400/20 shadow-2xl"></div>
+        </div>
+        <div class="h-14 md:h-20 w-full bg-gradient-to-t from-[#090604] via-[#170f09]/92 to-transparent border-t border-amber-400/30 relative">
+            <div class="absolute right-8 md:right-24 bottom-2 md:bottom-4 opacity-95 drop-shadow-[0_0_14px_rgba(251,191,36,0.5)]">
+                <svg width="82" height="62" viewBox="0 0 90 72" fill="none">
+                    <path d="M22 10 L36 10 L33 38 C32 43 26 43 25 38 Z" fill="rgba(253, 224, 71, 0.3)" stroke="rgba(255,255,255,0.6)" stroke-width="1.5"/>
+                    <path d="M23.5 22 L34.5 22 L32.5 37 C32 40.5 26 40.5 25.5 37 Z" fill="rgba(251, 191, 36, 0.78)"/>
+                    <line x1="29" y1="42" x2="29" y2="66" stroke="rgba(255,255,255,0.5)" stroke-width="2"/>
+                    <ellipse cx="29" cy="66" rx="9" ry="2.5" fill="rgba(255,255,255,0.35)"/>
+                    <path d="M48 16 L62 16 L59 42 C58 47 52 47 51 42 Z" fill="rgba(253, 224, 71, 0.3)" stroke="rgba(255,255,255,0.6)" stroke-width="1.5"/>
+                    <path d="M49.5 27 L60.5 27 L58.5 41 C58 44.5 52 44.5 51.5 41 Z" fill="rgba(251, 191, 36, 0.78)"/>
+                    <line x1="55" y1="46" x2="55" y2="68" stroke="rgba(255,255,255,0.5)" stroke-width="2"/>
+                    <ellipse cx="55" cy="68" rx="9" ry="2.5" fill="rgba(255,255,255,0.35)"/>
+                </svg>
+            </div>
+        </div>
+    </div>
+
+    <!-- Top Navigation Bar (With All 5 External Links + Click Sparkle Effects) -->
+    <nav class="fixed top-0 left-0 right-0 z-30 glass-panel border-b border-white/15 px-2 py-1.5 flex items-center justify-center">
+        <div class="w-full max-w-7xl flex flex-wrap items-center justify-center gap-1.5 md:gap-2">
+            <a href="https://forms.gle/H7uvweWrCwDJv87Z6" target="_blank" rel="noopener" class="fx-btn glass-btn rounded-xl px-2.5 py-1 text-[11px] md:text-xs font-semibold text-sky-200 hover:text-white flex items-center gap-1">
+                <span>✉️</span><span>聯絡我</span>
+            </a>
+            <a href="https://sites.google.com/ms.ksvs.khc.edu.tw/line-walk/%E9%A6%96%E9%A0%81" target="_blank" rel="noopener" class="fx-btn glass-btn rounded-xl px-2.5 py-1 text-[11px] md:text-xs font-semibold text-emerald-200 hover:text-white flex items-center gap-1">
+                <span>🛡️</span><span>手機去廣告</span>
+            </a>
+            <a href="https://krtc.vercel.app/" target="_blank" rel="noopener" class="fx-btn glass-btn rounded-xl px-2.5 py-1 text-[11px] md:text-xs font-bold text-amber-200 hover:text-white flex items-center gap-1 border-amber-400/40">
+                <span>🚇</span><span>自創高捷時刻表</span>
+            </a>
+            <a href="https://sites.google.com/ms.ksvs.khc.edu.tw/testksvs/%E5%B8%B8%E7%94%A8%E9%80%A3%E7%B5%90?authuser=2" target="_blank" rel="noopener" class="fx-btn glass-btn rounded-xl px-2.5 py-1 text-[11px] md:text-xs font-semibold text-purple-200 hover:text-white flex items-center gap-1">
+                <span>🚌</span><span>常用交通工具時刻表</span>
+            </a>
+            <a href="https://sites.google.com/view/anpingbirdegg/%E9%A6%96%E9%A0%81" target="_blank" rel="noopener" class="fx-btn glass-btn rounded-xl px-2.5 py-1 text-[11px] md:text-xs font-bold text-rose-200 hover:text-white flex items-center gap-1 border-rose-400/40">
+                <span>🍳</span><span>延平街阿伯煎鳥蛋</span>
+            </a>
+        </div>
+    </nav>
+
+    <!-- Header: City Info, Countdown & Quick Toggles -->
+    <header class="fixed top-10 md:top-11 left-0 right-0 z-20 p-2 md:p-3 flex flex-col items-center pointer-events-none">
+        <div class="w-full max-w-6xl flex items-start justify-between gap-2">
+            <!-- Active City & Local Time -->
+            <div class="glass-panel rounded-2xl px-3 py-1.5 pointer-events-auto flex items-center gap-2">
+                <span id="locFlag" class="text-xl">🇹🇼</span>
+                <div>
+                    <div id="locName" class="text-xs md:text-sm font-bold text-amber-300 tracking-wide">台北 101</div>
+                    <div id="localTimeDisplay" class="text-[11px] text-slate-200 font-mono">當地時間 --:--:--</div>
+                </div>
+            </div>
+
+            <!-- Sound & HUD Toggle -->
+            <div class="flex items-center gap-1.5 pointer-events-auto">
+                <button id="soundToggleBtn" class="fx-btn glass-panel glass-btn rounded-xl px-3 py-1.5 text-xs md:text-sm font-medium flex items-center gap-1">
+                    <span id="soundIcon">🔇</span>
+                    <span id="soundText" class="hidden sm:inline">音效關</span>
+                </button>
+                <button id="uiToggleBtn" class="fx-btn glass-panel glass-btn rounded-xl px-3 py-1.5 text-xs md:text-sm font-medium" title="隱藏/顯示介面">
+                    👁️
+                </button>
+            </div>
+        </div>
+
+        <!-- Center Countdown Banner -->
+        <div id="countdownCard" class="mt-1 glass-panel rounded-3xl px-5 py-1.5 md:px-7 md:py-2 text-center">
+            <div id="statusLabel" class="text-[10px] md:text-xs uppercase tracking-[0.2em] text-amber-300 font-semibold">
+                距離 2027 跨年煙火倒數
+            </div>
+            <div id="countdownTimer" class="countdown-glow text-2xl sm:text-4xl md:text-5xl font-black tracking-wider text-white">
+                00:00:00<span class="text-base md:text-2xl text-amber-300">.00</span>
+            </div>
+            <div id="showProgressContainer" class="hidden mt-1 w-56 sm:w-80 mx-auto">
+                <div class="flex justify-between text-[11px] text-amber-200 mb-0.5 font-medium">
+                    <span id="showPhaseText">序幕點火</span>
+                    <span id="showTimerText">00:00 / 05:00</span>
+                </div>
+                <div class="w-full h-1.5 bg-slate-800/90 rounded-full overflow-hidden">
+                    <div id="showProgressBar" class="h-full bg-gradient-to-r from-emerald-400 via-amber-400 to-fuchsia-500 transition-all duration-300" style="width: 0%"></div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Giant Final 10-Second Sky Overlay -->
+    <div id="bigTenOverlay" class="fixed inset-0 z-10 flex items-center justify-center pointer-events-none">
+        <span id="bigTenNumber" class="hidden text-[130px] sm:text-[190px] md:text-[260px] font-black text-amber-300 select-none"></span>
+    </div>
+
+    <!-- Floating Control Dock (Above Pinned Bottom Bar) -->
+    <div id="controlDock" class="ui-fade fixed bottom-14 md:bottom-16 left-0 right-0 z-20 px-2 flex justify-center pointer-events-none">
+        <div class="glass-panel rounded-3xl p-2 md:p-3 max-w-6xl w-full pointer-events-auto flex flex-col gap-2">
+            <!-- Primary Action Buttons -->
+            <div class="flex flex-wrap items-center justify-between gap-1.5">
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <button id="launchNowBtn" class="fx-btn bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500 text-white font-bold px-3 py-1.5 rounded-2xl text-xs md:text-sm shadow-lg shadow-orange-500/40 flex items-center gap-1">
+                        <span>🎆</span>
+                        <span id="launchNowText">提前放煙火 (5分鐘)</span>
+                    </button>
+                    <button id="simTenBtn" class="fx-btn glass-btn text-amber-200 font-semibold px-3 py-1.5 rounded-2xl text-xs md:text-sm flex items-center gap-1">
+                        <span>⏳</span><span>模擬倒數 10 秒</span>
+                    </button>
+                    <button id="clickFireworkToggleBtn" class="fx-btn glass-btn active text-xs md:text-sm font-semibold px-3 py-1.5 rounded-2xl flex items-center gap-1">
+                        <span id="clickFwIcon">🖱️</span><span id="clickFwText">點擊放煙火：開</span>
+                    </button>
+                </div>
+                <span class="hidden lg:inline text-[11px] text-slate-300">
+                    💡 點擊夜空可施放高密度煙火（含 2026/2027/新年快樂/笑臉/愛心），所有按鈕皆含光環火花特效！
+                </span>
+            </div>
+
+            <!-- City/Scene & Camera Angle Selectors -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-1.5 pt-1.5 border-t border-white/15">
+                <div class="lg:col-span-8 flex flex-col gap-1">
+                    <span class="text-[10px] text-slate-300 uppercase tracking-wider font-semibold px-1">切換場景 / 國家（比照當地標準時間）</span>
+                    <div id="cityButtons" class="flex flex-wrap gap-1"></div>
+                </div>
+                <div class="lg:col-span-4 flex flex-col gap-1">
+                    <span class="text-[10px] text-slate-300 uppercase tracking-wider font-semibold px-1">切換觀看角度</span>
+                    <div id="angleButtons" class="flex flex-wrap gap-1"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pinned Bottom Bar (置底專屬高亮按鈕: 延平街阿伯煎鳥蛋 & 自創高捷時刻表) -->
+    <footer class="fixed bottom-0 left-0 right-0 z-30 glass-panel border-t border-amber-400/35 px-3 py-2 flex items-center justify-center gap-3 md:gap-6">
+        <a href="https://sites.google.com/view/anpingbirdegg/%E9%A6%96%E9%A0%81" target="_blank" rel="noopener"
+           class="fx-btn bg-gradient-to-r from-rose-500 via-orange-500 to-amber-500 text-white font-black px-4 md:px-6 py-1.5 rounded-full text-xs md:text-sm shadow-[0_0_20px_rgba(244,63,94,0.55)] flex items-center gap-1.5">
+            <span>🍳</span><span>延平街阿伯煎鳥蛋</span>
+        </a>
+        <a href="https://krtc.vercel.app/" target="_blank" rel="noopener"
+           class="fx-btn bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500 text-white font-black px-4 md:px-6 py-1.5 rounded-full text-xs md:text-sm shadow-[0_0_20px_rgba(20,184,166,0.55)] flex items-center gap-1.5">
+            <span>🚇</span><span>自創高捷時刻表</span>
+        </a>
+    </footer>
+
+    <script>
+        /**
+         * -----------------------------------------------------------------
+         * 1. Configuration & State Management
+         * -----------------------------------------------------------------
+         */
+        const CITIES = [
+            { id: 'taipei',    name: '台北 101',           flag: '🇹🇼', tz: 'Asia/Taipei',      theme: ['#020806', '#051510', '#0a241b'] },
+            { id: 'kaohsiung', name: '雄嗨趴．高雄夢時代', flag: '🎡', tz: 'Asia/Taipei',      theme: ['#05020d', '#110624', '#1d0a36'] },
+            { id: 'tokyo',     name: '東京鐵塔',           flag: '🇯🇵', tz: 'Asia/Tokyo',       theme: ['#050814', '#171123', '#2d142c'] },
+            { id: 'sydney',    name: '雪梨歌劇院',         flag: '🇦🇺', tz: 'Australia/Sydney', theme: ['#030d1f', '#0b223d', '#163554'] },
+            { id: 'newyork',   name: '紐約時報廣場',       flag: '🇺🇸', tz: 'America/New_York', theme: ['#090418', '#190c33', '#291042'] },
+            { id: 'paris',     name: '巴黎艾菲爾鐵塔',     flag: '🇫🇷', tz: 'Europe/Paris',     theme: ['#040712', '#101830', '#231b38'] },
+            { id: 'london',    name: '倫敦眼',             flag: '🇬🇧', tz: 'Europe/London',    theme: ['#040b14', '#0e2030', '#1d2d3d'] },
+        ];
+
+        const ANGLES = [
+            { id: 'street',   label: '平地',         icon: '🧍' },
+            { id: 'distance', label: '遠距離',       icon: '🔭' },
+            { id: 'aerial',   label: '高空 (斜角俯視)',  icon: '🚁' },
+            { id: 'hotel',    label: '飯店景觀',     icon: '🏨' },
+        ];
+
+        const TEXT_WORDS = ['2026', '2027', '新年快樂', 'HAPPY NEW YEAR'];
+        let textWordIndex = 0;
+
+        const SHOW_DURATION = 300;
+        const TARGET_YEAR = 2027;
+
+        const state = {
+            cityId: 'taipei',
+            angleId: 'street',
+            isPlayingShow: false,
+            showElapsed: 0,
+            simCountdown: null,
+            lastTenSecondShown: null,
+            soundEnabled: false,
+            clickFireworkEnabled: true,
+            isDraggingSky: false,
+            lastDragLaunchTime: 0,
+            uiVisible: true,
+            skyGlow: { r: 0, g: 0, b: 0, alpha: 0 },
+            // Hotel fast lift to midpoint (0 -> 100%, stops at 52F)
+            hotelProgress: 0,
+            lastMidnightTriggeredYear: null,
+            ferrisAngle: 0,
+            cameraShake: 0,
+            camScale: 1.0,
+            camGroundRatio: 0.84,
+        };
+
+        /**
+         * -----------------------------------------------------------------
+         * 2. Web Audio API Synthesizer (Fireworks + UI Click Chimes)
+         * -----------------------------------------------------------------
+         */
+        class SoundEngine {
+            constructor() { this.ctx = null; }
+            init() {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (AudioCtx) this.ctx = new AudioCtx();
+                }
+                if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+            }
+            playUiChime() {
+                this.init();
+                if (!this.ctx) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(660 + Math.random() * 260, now);
+                osc.frequency.exponentialRampToValueAtTime(1320, now + 0.12);
+                gain.gain.setValueAtTime(0.08, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.18);
+            }
+            playBeep(isFinal = false) {
+                if (!state.soundEnabled || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = isFinal ? 'triangle' : 'sine';
+                osc.frequency.setValueAtTime(isFinal ? 880 : 540, now);
+                if (isFinal) osc.frequency.exponentialRampToValueAtTime(1240, now + 0.35);
+                gain.gain.setValueAtTime(0.2, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + (isFinal ? 0.65 : 0.22));
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + (isFinal ? 0.7 : 0.25));
+            }
+            playLaunch() {
+                if (!state.soundEnabled || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(300 + Math.random() * 140, now);
+                osc.frequency.exponentialRampToValueAtTime(1300 + Math.random() * 350, now + 0.25);
+                gain.gain.setValueAtTime(0.035, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.28);
+            }
+            playExplosion(volume = 0.22) {
+                if (!state.soundEnabled || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                const duration = 0.65 + Math.random() * 0.4;
+                const bufferSize = Math.floor(this.ctx.sampleRate * duration);
+                const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) {
+                    data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.22));
+                }
+                const noise = this.ctx.createBufferSource();
+                noise.buffer = buffer;
+                const filter = this.ctx.createBiquadFilter();
+                filter.type = 'lowpass';
+                filter.frequency.setValueAtTime(1000, now);
+                filter.frequency.exponentialRampToValueAtTime(80, now + duration);
+                const gain = this.ctx.createGain();
+                gain.gain.setValueAtTime(volume, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+                noise.connect(filter);
+                filter.connect(gain);
+                gain.connect(this.ctx.destination);
+                noise.start(now);
+            }
+        }
+        const sfx = new SoundEngine();
+
+        /**
+         * -----------------------------------------------------------------
+         * 3. Canvas Setup & High-DPI Resize
+         * -----------------------------------------------------------------
+         */
+        const canvas = document.getElementById('fireworksCanvas');
+        const ctx = canvas.getContext('2d');
+        let width = window.innerWidth;
+        let height = window.innerHeight;
+        let stars = [];
+        let cityBlocks = [];
+
+        function resizeCanvas() {
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            width = window.innerWidth;
+            height = window.innerHeight;
+            canvas.width = width * dpr;
+            canvas.height = height * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+            stars = Array.from({ length: 140 }, () => ({
+                x: Math.random() * width,
+                y: Math.random() * height * 0.72,
+                r: Math.random() * 1.5 + 0.3,
+                twinkle: Math.random() * Math.PI * 2,
+                speed: Math.random() * 0.02 + 0.008
+            }));
+
+            // Generate dense radiating urban blocks for Aerial Bird's-Eye view
+            cityBlocks = [];
+            for (let i = 0; i < 240; i++) {
+                cityBlocks.push({
+                    x: (Math.random() - 0.5) * 1.5,
+                    y: (Math.random() - 0.5) * 1.5,
+                    w: 14 + Math.random() * 26,
+                    h: 10 + Math.random() * 22,
+                    col: ['#fde047', '#38bdf8', '#f472b6', '#ffffff', '#fbbf24'][Math.floor(Math.random() * 5)],
+                    a: 0.15 + Math.random() * 0.45
+                });
+            }
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        /**
+         * -----------------------------------------------------------------
+         * 4. Ultra-Bright Additive Fireworks + 9 Shapes + Skywriting Text
+         * -----------------------------------------------------------------
+         */
+        const rockets = [];
+        const particles = [];
+
+        const PALETTES = {
+            taipeiGoldGreen: ['#d9f99d', '#fef08a', '#ffffff', '#86efac', '#38bdf8', '#f43f5e'],
+            dreamPurple:     ['#e879f9', '#d946ef', '#f0abfc', '#ffffff', '#c084fc', '#fde047'],
+            goldRoyal:       ['#fde047', '#fbbf24', '#ffffff', '#f59e0b'],
+            crimsonRose:     ['#fb7185', '#f43f5e', '#fef08a', '#ffffff'],
+            auroraCyan:      ['#67e8f9', '#38bdf8', '#a855f7', '#ffffff'],
+        };
+
+        function hexToRgb(hex) {
+            const clean = hex.replace('#', '');
+            const num = parseInt(clean, 16);
+            return { r: (num >> 16) & 255, g: (num >> 8) & 255, b: num & 255 };
+        }
+
+        class BrightParticle {
+            constructor(x, y, vx, vy, color, size, decay, gravity, sparkle = false, trailLen = 8) {
+                this.x = x; this.y = y; this.vx = vx; this.vy = vy;
+                this.color = color; this.size = size; this.alpha = 1;
+                this.decay = decay; this.gravity = gravity;
+                this.sparkle = sparkle; this.trailLen = trailLen;
+                this.history = [{ x, y }];
+            }
+            update() {
+                this.history.push({ x: this.x, y: this.y });
+                if (this.history.length > this.trailLen) this.history.shift();
+                this.vx *= 0.968;
+                this.vy *= 0.968;
+                this.vy += this.gravity;
+                this.x += this.vx;
+                this.y += this.vy;
+                this.alpha -= this.decay;
+                return this.alpha > 0.015;
+            }
+            draw() {
+                ctx.save();
+                ctx.globalCompositeOperation = 'lighter';
+                const flicker = this.sparkle && Math.random() > 0.62 ? 0.35 : 1;
+                const a = Math.max(0, this.alpha * flicker);
+
+                if (this.history.length > 1) {
+                    ctx.beginPath();
+                    ctx.moveTo(this.history[0].x, this.history[0].y);
+                    for (let i = 1; i < this.history.length; i++) ctx.lineTo(this.history[i].x, this.history[i].y);
+                    ctx.strokeStyle = this.color;
+                    ctx.globalAlpha = a * 0.78;
+                    ctx.lineWidth = this.size * 1.45;
+                    ctx.lineCap = 'round';
+                    ctx.stroke();
+
+                    ctx.strokeStyle = '#ffffff';
+                    ctx.globalAlpha = a * 0.55;
+                    ctx.lineWidth = Math.max(0.8, this.size * 0.55);
+                    ctx.stroke();
+                }
+
+                ctx.globalAlpha = a;
+                ctx.fillStyle = this.color;
+                ctx.beginPath(); ctx.arc(this.x, this.y, this.size * 1.4, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath(); ctx.arc(this.x, this.y, this.size * 0.6, 0, Math.PI * 2); ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        // Universal button click spark burst directly onto the main high-brightness canvas
+        function spawnUiClickBurst(x, y) {
+            const cols = ['#fde047', '#38bdf8', '#f472b6', '#86efac', '#ffffff'];
+            for (let i = 0; i < 24; i++) {
+                const a = (Math.PI * 2 * i) / 24 + (Math.random() - 0.5) * 0.25;
+                const spd = 2.5 + Math.random() * 5.2;
+                particles.push(new BrightParticle(x, y, Math.cos(a) * spd, Math.sin(a) * spd, cols[i % cols.length], 2.2, 0.032, 0.09, true, 6));
+            }
+        }
+
+        function attachUniversalButtonFX(btn) {
+            btn.addEventListener('pointerdown', (e) => {
+                sfx.playUiChime();
+                const x = e.clientX;
+                const y = e.clientY;
+                // Glowing shockwave ring
+                const ripple = document.createElement('div');
+                ripple.className = 'click-ripple';
+                ripple.style.left = `${x}px`;
+                ripple.style.top = `${y}px`;
+                document.body.appendChild(ripple);
+                setTimeout(() => ripple.remove(), 580);
+                // Canvas firework sparks
+                spawnUiClickBurst(x, y);
+            });
+        }
+
+        class Rocket {
+            constructor(x, y, targetX, targetY, palette, pattern = 'chrysanthemum', sizeMul = 1.0) {
+                this.x = x; this.y = y; this.targetX = targetX; this.targetY = targetY;
+                this.palette = palette; this.pattern = pattern; this.sizeMul = sizeMul;
+                const angle = Math.atan2(targetY - y, targetX - x);
+                const speed = 11.5 + Math.random() * 4.5;
+                this.vx = Math.cos(angle) * speed;
+                this.vy = Math.sin(angle) * speed;
+                this.trail = [];
+                sfx.playLaunch();
+            }
+            update() {
+                this.trail.push({ x: this.x, y: this.y });
+                if (this.trail.length > 12) this.trail.shift();
+                this.x += this.vx; this.y += this.vy; this.vy += 0.035;
+                if (Math.hypot(this.targetX - this.x, this.targetY - this.y) < 22 || this.vy >= 0.3) {
+                    createExplosion(this.x, this.y, this.palette, this.pattern, this.sizeMul);
+                    return false;
+                }
+                return true;
+            }
+            draw() {
+                ctx.save();
+                ctx.globalCompositeOperation = 'lighter';
+                if (this.trail.length > 1) {
+                    ctx.beginPath();
+                    ctx.moveTo(this.trail[0].x, this.trail[0].y);
+                    for (let i = 1; i < this.trail.length; i++) ctx.lineTo(this.trail[i].x, this.trail[i].y);
+                    ctx.strokeStyle = this.palette[0];
+                    ctx.lineWidth = 3.2; ctx.stroke();
+                    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.4; ctx.stroke();
+                }
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath(); ctx.arc(this.x, this.y, 3.2, 0, Math.PI * 2); ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        function addSkyFlash(hexColor, intensity = 0.2) {
+            const rgb = hexToRgb(hexColor);
+            state.skyGlow.r = rgb.r; state.skyGlow.g = rgb.g; state.skyGlow.b = rgb.b;
+            state.skyGlow.alpha = Math.min(0.45, state.skyGlow.alpha + intensity);
+            state.cameraShake = Math.min(5, state.cameraShake + intensity * 6);
+        }
+
+        // 9 Distinct Firework Shapes
+        function createExplosion(x, y, palette, pattern = 'chrysanthemum', sizeMul = 1.0) {
+            addSkyFlash(palette[0], 0.14 * sizeMul);
+            sfx.playExplosion(0.18 * sizeMul);
+            if (particles.length > 2600) return;
+
+            const s = (state.angleId === 'distance' ? 0.85 : state.angleId === 'aerial' ? 1.25 : 1.0) * sizeMul;
+
+            if (pattern === 'willow') {
+                for (let i = 0; i < 84; i++) {
+                    const a = (Math.PI * 2 * i) / 84 + (Math.random() - 0.5) * 0.1;
+                    const spd = (Math.random() * 4.2 + 1.8) * s;
+                    particles.push(new BrightParticle(x, y, Math.cos(a) * spd, Math.sin(a) * spd, palette[i % palette.length], 2.2, 0.009, 0.095, true, 12));
+                }
+            } else if (pattern === 'palm') {
+                for (let b = 0; b < 7; b++) {
+                    const a = (Math.PI * 2 * b) / 7;
+                    for (let k = 0; k < 10; k++) {
+                        const spd = (1.5 + k * 0.65) * s;
+                        particles.push(new BrightParticle(x, y, Math.cos(a) * spd, Math.sin(a) * spd, palette[b % palette.length], 2.8, 0.011, 0.09, true, 12));
+                    }
+                }
+            } else if (pattern === 'heart') {
+                for (let i = 0; i < 72; i++) {
+                    const t = (Math.PI * 2 * i) / 72;
+                    const hx = 16 * Math.pow(Math.sin(t), 3);
+                    const hy = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
+                    particles.push(new BrightParticle(x, y, hx * 0.34 * s, hy * 0.34 * s, palette[i % palette.length], 2.4, 0.013, 0.04, true, 7));
+                }
+            } else if (pattern === 'star') {
+                for (let i = 0; i < 60; i++) {
+                    const a = (Math.PI * 2 * i) / 60;
+                    const r = i % 12 < 6 ? 1.0 : 0.45;
+                    const spd = 5.2 * r * s;
+                    particles.push(new BrightParticle(x, y, Math.cos(a) * spd, Math.sin(a) * spd, palette[i % palette.length], 2.5, 0.014, 0.04, true, 8));
+                }
+            } else if (pattern === 'doubleRing') {
+                [5.5, 2.9].forEach((rad, ri) => {
+                    const n = ri === 0 ? 48 : 26;
+                    for (let i = 0; i < n; i++) {
+                        const a = (Math.PI * 2 * i) / n;
+                        particles.push(new BrightParticle(x, y, Math.cos(a) * rad * s, Math.sin(a) * rad * s, ri === 0 ? palette[i % palette.length] : '#ffffff', 2.4, 0.014, 0.035, true, 8));
+                    }
+                });
+            } else if (pattern === 'saturn') {
+                for (let i = 0; i < 40; i++) {
+                    const a = (Math.PI * 2 * i) / 40;
+                    particles.push(new BrightParticle(x, y, Math.cos(a) * 2.2 * s, Math.sin(a) * 2.2 * s, '#fde047', 2.4, 0.015, 0.035, false, 6));
+                }
+                for (let i = 0; i < 52; i++) {
+                    const a = (Math.PI * 2 * i) / 52;
+                    particles.push(new BrightParticle(x, y, Math.cos(a) * 6.4 * s, Math.sin(a) * 1.8 * s, palette[i % palette.length], 2.4, 0.013, 0.03, true, 8));
+                }
+            } else if (pattern === 'spiral') {
+                for (let i = 0; i < 72; i++) {
+                    const a = (Math.PI * 2 * i) / 18;
+                    const spd = (1.2 + i * 0.085) * s;
+                    particles.push(new BrightParticle(x, y, Math.cos(a) * spd, Math.sin(a) * spd, palette[i % palette.length], 2.2, 0.013, 0.04, true, 10));
+                }
+            } else if (pattern === 'crackle') {
+                for (let i = 0; i < 65; i++) {
+                    const a = Math.random() * Math.PI * 2;
+                    const spd = (Math.random() * 5.8 + 1.5) * s;
+                    particles.push(new BrightParticle(x, y, Math.cos(a) * spd, Math.sin(a) * spd, '#fef08a', 2.0, 0.022, 0.08, true, 6));
+                }
+            } else if (pattern === 'smiley') {
+                // Smiley Face burst: outer circle + left eye + right eye + smiling arc
+                for (let i = 0; i < 48; i++) {
+                    const a = (Math.PI * 2 * i) / 48;
+                    particles.push(new BrightParticle(x, y, Math.cos(a) * 5.2 * s, Math.sin(a) * 5.2 * s, '#fde047', 2.4, 0.013, 0.032, true, 7));
+                }
+                // Eyes
+                [[-1.8, -1.6], [1.8, -1.6]].forEach(([ex, ey]) => {
+                    for (let k = 0; k < 8; k++) {
+                        const a = (Math.PI * 2 * k) / 8;
+                        particles.push(new BrightParticle(x, y, (ex + Math.cos(a) * 0.45) * s, (ey + Math.sin(a) * 0.45) * s, '#ffffff', 2.4, 0.013, 0.032, true, 6));
+                    }
+                });
+                // Smile arc
+                for (let i = 0; i <= 18; i++) {
+                    const a = Math.PI * 0.2 + (Math.PI * 0.6 * i) / 18;
+                    particles.push(new BrightParticle(x, y, Math.cos(a) * 3.0 * s, (Math.sin(a) * 2.5 + 0.3) * s, '#fef08a', 2.5, 0.013, 0.032, true, 7));
+                }
+            } else {
+                // Dense Chrysanthemum
+                for (let i = 0; i < 82; i++) {
+                    const a = (Math.PI * 2 * i) / 82 + (Math.random() - 0.5) * 0.08;
+                    const spd = (Math.random() * 5.4 + 1.8) * s;
+                    particles.push(new BrightParticle(x, y, Math.cos(a) * spd, Math.sin(a) * spd, palette[i % palette.length], 2.3, Math.random() * 0.01 + 0.01, 0.055, true, 11));
+                }
+            }
+        }
+
+        // Skywriting Dot-Matrix Firework ("2026", "2027", "新年快樂", "HAPPY NEW YEAR") - Lowered near center
+        function fireTextFirework(word) {
+            const off = document.createElement('canvas');
+            off.width = 760;
+            off.height = 180;
+            const octx = off.getContext('2d');
+            octx.fillStyle = '#000';
+            octx.fillRect(0, 0, off.width, off.height);
+            octx.fillStyle = '#fff';
+            const fontSize = word.length > 8 ? 58 : (word === '新年快樂' ? 112 : 118);
+            octx.font = `900 ${fontSize}px "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", sans-serif`;
+            octx.textAlign = 'center';
+            octx.textBaseline = 'middle';
+            octx.fillText(word, off.width / 2, off.height / 2);
+
+            const data = octx.getImageData(0, 0, off.width, off.height).data;
+            const step = 6;
+            const scale = Math.min(width * 0.86 / off.width, 1.05);
+            const baseX = width / 2;
+            // Lowered significantly: 48% - 54% from top, prominently centered alongside landmarks
+            const baseY = height * (0.48 + (Math.random() - 0.5) * 0.06);
+            const pal = state.cityId === 'kaohsiung' ? PALETTES.dreamPurple : PALETTES.taipeiGoldGreen;
+
+            addSkyFlash('#38bdf8', 0.24);
+            sfx.playExplosion(0.26);
+
+            for (let y = 0; y < off.height; y += step) {
+                for (let x = 0; x < off.width; x += step) {
+                    const idx = (y * off.width + x) * 4;
+                    if (data[idx] > 180) {
+                        const px = baseX + (x - off.width / 2) * scale;
+                        const py = baseY + (y - off.height / 2) * scale;
+                        const col = pal[(x + y) % pal.length];
+                        particles.push(new BrightParticle(
+                            px, py,
+                            (Math.random() - 0.5) * 0.42,
+                            (Math.random() - 0.5) * 0.42,
+                            col, 2.3, 0.0082, 0.011, true, 3
+                        ));
+                    }
+                }
+            }
+        }
+
+        // Dense Full-Row Sideways Volleys shooting straight OUT to Left & Right from Taipei 101
+        function fireTaipei101DenseSideVolley() {
+            const cx = width / 2;
+            const groundY = height * state.camGroundRatio;
+            const s = state.camScale;
+            const pal = PALETTES.taipeiGoldGreen;
+
+            addSkyFlash('#86efac', 0.22);
+            sfx.playExplosion(0.2);
+
+            if (state.angleId === 'aerial') {
+                // Match attached aerial photo: dense 360° radiating emerald, cyan-blue, white-gold & magenta/red streaks
+                for (let i = 0; i < 96; i++) {
+                    const a = (Math.PI * 2 * i) / 96 + (Math.random() - 0.5) * 0.06;
+                    const spd = 4.2 + Math.random() * 9.5;
+                    const col = i % 5 === 0 ? '#f43f5e' : i % 3 === 0 ? '#38bdf8' : pal[i % pal.length];
+                    particles.push(new BrightParticle(cx, height / 2, Math.cos(a) * spd, Math.sin(a) * spd, col, 2.5, 0.012, 0.0, true, 14));
+                }
+                return;
+            }
+
+            // Full row horizontal & diagonal fan bursts straight out to BOTH sides
+            for (let tier = 0; tier < 8; tier++) {
+                const y = groundY - (90 + tier * 34) * s;
+                const offsetX = 28 * s;
+                [-1, 1].forEach(dir => {
+                    const x = cx + dir * offsetX;
+                    for (let k = 0; k < 9; k++) {
+                        const angle = (dir === 1 ? 0 : Math.PI) + (k - 4) * 0.14;
+                        const spd = (6.8 + Math.random() * 8.2) * Math.max(0.75, s);
+                        const col = pal[(tier + k) % pal.length];
+                        particles.push(new BrightParticle(x, y, Math.cos(angle) * spd, Math.sin(angle) * spd, col, 2.3, 0.013, 0.06, true, 13));
+                    }
+                });
+            }
+        }
+
+        function fireDreamMallPanoramicShow() {
+            const groundY = height * state.camGroundRatio;
+            const s = state.camScale;
+            const pal = PALETTES.dreamPurple;
+            if (state.angleId === 'aerial') {
+                for (let i = 0; i < 84; i++) {
+                    const a = (Math.PI * 2 * i) / 84;
+                    particles.push(new BrightParticle(width / 2, height / 2, Math.cos(a) * (4 + Math.random() * 6), Math.sin(a) * (4 + Math.random() * 6), pal[i % pal.length], 2.5, 0.011, 0.0, true, 12));
+                }
+                return;
+            }
+            const span = width * 0.85;
+            const startX = width / 2 - span / 2;
+            for (let i = 0; i < 28; i++) {
+                const bx = startX + (span / 27) * i;
+                const fanAngle = -Math.PI / 2 + ((i / 27) - 0.5) * 0.42;
+                const spd = 7.2 + Math.random() * 2.8;
+                particles.push(new BrightParticle(bx, groundY - 12 * s, Math.cos(fanAngle) * spd, Math.sin(fanAngle) * spd, i % 2 === 0 ? '#fef08a' : '#f0abfc', 2.2, 0.016, 0.085, true, 14));
+            }
+            const rowY = height * 0.28;
+            for (let i = 0; i < 7; i++) {
+                const bx = startX + (span / 6) * i;
+                setTimeout(() => createExplosion(bx, rowY + Math.sin(i * 0.8) * 16, pal, 'chrysanthemum', 1.15), i * 50);
+            }
+        }
+
+        /**
+         * -----------------------------------------------------------------
+         * 5. Landmarks & Angled Oblique Aerial Perspective (35°-45° Tilt)
+         * -----------------------------------------------------------------
+         */
+        function drawAerialBirdEye(cityId) {
+            const cx = width / 2;
+            const cy = height * 0.58;
+            ctx.save();
+            ctx.translate(cx, cy);
+
+            // Oblique 3D-like tilted glowing city street grid (NOT flat 90° top-down)
+            ctx.save();
+            ctx.scale(1, 0.42);
+            ctx.rotate(-0.18);
+            ctx.strokeStyle = 'rgba(251, 191, 36, 0.2)';
+            ctx.lineWidth = 2;
+            for (let g = -760; g <= 760; g += 76) {
+                ctx.beginPath(); ctx.moveTo(g, -760); ctx.lineTo(g, 760); ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(-760, g); ctx.lineTo(760, g); ctx.stroke();
+            }
+            cityBlocks.forEach(b => {
+                ctx.fillStyle = b.col;
+                ctx.globalAlpha = b.a * (0.7 + 0.3 * Math.sin(performance.now() * 0.003 + b.x * 10));
+                ctx.fillRect(b.x * width * 0.72, b.y * height * 0.9, b.w * 0.45, b.h * 0.45);
+            });
+            ctx.globalAlpha = 1;
+            ctx.restore();
+
+            // Soft atmospheric haze around the slanted tower
+            const haze = ctx.createRadialGradient(0, -80, 15, 0, -80, 290);
+            haze.addColorStop(0, 'rgba(134, 239, 172, 0.22)');
+            haze.addColorStop(0.5, 'rgba(56, 189, 248, 0.12)');
+            haze.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.fillStyle = haze;
+            ctx.beginPath(); ctx.arc(0, -80, 290, 0, Math.PI * 2); ctx.fill();
+
+            if (cityId === 'taipei') {
+                // Angled 3D-like slanted Taipei 101 view from elevated drone
+                for (let i = 0; i < 8; i++) {
+                    const y = 30 - i * 30;
+                    const w = 44 - i * 2.2;
+                    ctx.fillStyle = `rgba(16, 185, 129, ${0.42 + i * 0.05})`;
+                    ctx.strokeStyle = i % 2 === 0 ? '#67e8f9' : '#6ee7b7';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.moveTo(-w, y);
+                    ctx.lineTo(w, y - 8);
+                    ctx.lineTo(w + 6, y - 28);
+                    ctx.lineTo(-w + 6, y - 20);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.stroke();
+                }
+                ctx.shadowColor = '#fde047'; ctx.shadowBlur = 24;
+                ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 4;
+                ctx.beginPath(); ctx.moveTo(6, -210); ctx.lineTo(10, -270); ctx.stroke();
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath(); ctx.arc(10, -270, 5, 0, Math.PI * 2); ctx.fill();
+                ctx.shadowBlur = 0;
+            } else if (cityId === 'kaohsiung') {
+                // Tilted Dream Mall & glowing purple Ferris Wheel
+                ctx.shadowColor = '#38bdf8'; ctx.shadowBlur = 22;
+                ctx.fillStyle = 'rgba(29, 78, 216, 0.78)';
+                ctx.beginPath();
+                ctx.moveTo(-160, 20); ctx.lineTo(120, -20); ctx.lineTo(135, -75); ctx.lineTo(-145, -40); ctx.closePath();
+                ctx.fill();
+                ctx.strokeStyle = '#7dd3fc'; ctx.lineWidth = 2.5; ctx.stroke();
+                ctx.shadowColor = '#e879f9'; ctx.strokeStyle = '#f0abfc'; ctx.lineWidth = 4;
+                ctx.beginPath(); ctx.ellipse(-185, -80, 48, 56, -0.15, 0, Math.PI * 2); ctx.stroke();
+                ctx.shadowBlur = 0;
+            } else {
+                ctx.strokeStyle = '#fde047'; ctx.lineWidth = 3.5;
+                ctx.beginPath();
+                ctx.moveTo(-55, 20); ctx.quadraticCurveTo(-15, -120, 0, -230);
+                ctx.moveTo(55, 20); ctx.quadraticCurveTo(15, -120, 0, -230);
+                ctx.stroke();
+            }
+            ctx.restore();
+        }
+
+        function drawLandmark(cityId, cx, groundY, scale) {
+            ctx.save();
+            ctx.translate(cx, groundY);
+            ctx.scale(scale, scale);
+
+            ctx.fillStyle = 'rgba(6, 10, 22, 0.94)';
+            for (let bx = -1200; bx <= 1200; bx += 72) {
+                if (Math.abs(bx) < 110) continue;
+                const bh = 65 + Math.abs(Math.sin(bx * 0.017)) * 135;
+                const bw = 50 + (Math.abs(bx) % 24);
+                ctx.fillRect(bx, -bh, bw, bh);
+                ctx.fillStyle = 'rgba(253, 224, 71, 0.25)';
+                for (let wy = -bh + 14; wy < -12; wy += 18) {
+                    for (let wx = bx + 8; wx < bx + bw - 8; wx += 14) {
+                        if ((Math.abs(wx * wy)) % 3 !== 0) ctx.fillRect(wx, wy, 4, 6);
+                    }
+                }
+                ctx.fillStyle = 'rgba(6, 10, 22, 0.94)';
+            }
+
+            if (cityId === 'taipei') {
+                ctx.shadowColor = '#34d399';
+                ctx.shadowBlur = state.isPlayingShow ? 36 : 20;
+                ctx.fillStyle = '#064e3b';
+                ctx.beginPath(); ctx.moveTo(-48, 0); ctx.lineTo(-34, -85); ctx.lineTo(34, -85); ctx.lineTo(48, 0); ctx.closePath(); ctx.fill();
+                for (let i = 0; i < 8; i++) {
+                    const yBot = -85 - i * 34;
+                    const yTop = yBot - 34;
+                    ctx.fillStyle = '#10b981';
+                    ctx.beginPath(); ctx.moveTo(-24, yBot); ctx.lineTo(-31, yTop); ctx.lineTo(31, yTop); ctx.lineTo(24, yBot); ctx.closePath(); ctx.fill();
+                    ctx.strokeStyle = '#a7f3d0'; ctx.lineWidth = 1.6; ctx.stroke();
+                    ctx.fillStyle = '#fef08a'; ctx.fillRect(-5, yTop + 10, 10, 12);
+                }
+                const crownY = -85 - 8 * 34;
+                ctx.fillStyle = '#34d399'; ctx.fillRect(-16, crownY - 22, 32, 22); ctx.fillRect(-7, crownY - 45, 14, 23);
+                ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 3;
+                ctx.beginPath(); ctx.moveTo(0, crownY - 45); ctx.lineTo(0, crownY - 96); ctx.stroke();
+                ctx.shadowBlur = 0;
+            } else if (cityId === 'kaohsiung') {
+                ctx.shadowColor = '#38bdf8'; ctx.shadowBlur = 24;
+                ctx.fillStyle = '#1d4ed8';
+                ctx.beginPath(); ctx.moveTo(-190, 0); ctx.lineTo(-190, -88); ctx.quadraticCurveTo(-40, -118, 120, -82); ctx.lineTo(120, 0); ctx.closePath(); ctx.fill();
+                ctx.strokeStyle = '#7dd3fc'; ctx.lineWidth = 3; ctx.stroke();
+                state.ferrisAngle += 0.008;
+                const wx = -230, wy = -155, r = 74;
+                ctx.shadowColor = '#e879f9'; ctx.strokeStyle = '#f0abfc'; ctx.lineWidth = 4;
+                ctx.beginPath(); ctx.arc(wx, wy, r, 0, Math.PI * 2); ctx.stroke();
+                for (let i = 0; i < 16; i++) {
+                    const a = state.ferrisAngle + (Math.PI * 2 * i) / 16;
+                    ctx.strokeStyle = 'rgba(240, 171, 252, 0.55)'; ctx.lineWidth = 1.5;
+                    ctx.beginPath(); ctx.moveTo(wx, wy); ctx.lineTo(wx + Math.cos(a) * r, wy + Math.sin(a) * r); ctx.stroke();
+                    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(wx + Math.cos(a) * r, wy + Math.sin(a) * r, 3.2, 0, Math.PI * 2); ctx.fill();
+                }
+                ctx.shadowBlur = 0;
+            } else {
+                ctx.shadowColor = '#fbbf24'; ctx.shadowBlur = 22;
+                ctx.strokeStyle = '#fde047'; ctx.lineWidth = 4;
+                ctx.beginPath(); ctx.moveTo(-68, 0); ctx.quadraticCurveTo(-20, -170, -6, -340); ctx.moveTo(68, 0); ctx.quadraticCurveTo(20, -170, 6, -340); ctx.stroke();
+                ctx.fillStyle = '#fef08a'; ctx.fillRect(-38, -120, 76, 12); ctx.fillRect(-20, -230, 40, 10);
+                ctx.shadowBlur = 0;
+            }
+            ctx.restore();
+        }
+
+        /**
+         * -----------------------------------------------------------------
+         * 6. Countdown & Dense 5-Minute Choreography
+         * -----------------------------------------------------------------
+         */
+        function getTimePartsInTZ(date, tz) {
+            const fmt = new Intl.DateTimeFormat('en-US', {
+                timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit',
+                hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false
+            });
+            const parts = {};
+            fmt.formatToParts(date).forEach(p => { parts[p.type] = p.value; });
+            return {
+                year: parseInt(parts.year, 10), month: parseInt(parts.month, 10), day: parseInt(parts.day, 10),
+                hour: parseInt(parts.hour, 10) % 24, minute: parseInt(parts.minute, 10), second: parseInt(parts.second, 10),
+                ms: date.getMilliseconds()
+            };
+        }
+
+        function getCountdownToNewYear(city) {
+            const now = new Date();
+            const p = getTimePartsInTZ(now, city.tz);
+            const localStr = `${String(p.hour).padStart(2,'0')}:${String(p.minute).padStart(2,'0')}:${String(p.second).padStart(2,'0')}`;
+            const currentLocalMs = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second, p.ms);
+            const targetLocalMs = Date.UTC(TARGET_YEAR, 0, 1, 0, 0, 0, 0);
+            return { localStr, diffMs: targetLocalMs - currentLocalMs };
+        }
+
+        let showSpawnTimer = 0, sideVolleyTimer = 0, skyTextTimer = 0;
+        const SHAPES = ['chrysanthemum', 'willow', 'palm', 'heart', 'star', 'doubleRing', 'saturn', 'spiral', 'crackle', 'smiley'];
+
+        function updateShowChoreography(dt) {
+            state.showElapsed += dt;
+            showSpawnTimer += dt;
+            sideVolleyTimer += dt;
+            skyTextTimer += dt;
+            const elapsed = state.showElapsed;
+
+            let phase = '序幕點火';
+            let spawnInterval = 0.42;
+            if (elapsed < 45)      { phase = '序幕點火 · Opening Ignite'; spawnInterval = 0.38; }
+            else if (elapsed < 120){ phase = '萬箭齊發 · Sideways Symphony'; spawnInterval = 0.28; }
+            else if (elapsed < 195){ phase = '黃金瀑布 · Golden Waterfall'; spawnInterval = 0.24; }
+            else if (elapsed < 260){ phase = '文字星海 · Skywriting Surge'; spawnInterval = 0.20; }
+            else                   { phase = '終章大爆發 · Grand Finale'; spawnInterval = 0.12; }
+
+            if (sideVolleyTimer >= 0.62) {
+                sideVolleyTimer = 0;
+                if (state.cityId === 'taipei') fireTaipei101DenseSideVolley();
+                else if (state.cityId === 'kaohsiung') fireDreamMallPanoramicShow();
+            }
+
+            if (skyTextTimer >= 14) {
+                skyTextTimer = 0;
+                fireTextFirework(TEXT_WORDS[textWordIndex % TEXT_WORDS.length]);
+                textWordIndex++;
+            }
+
+            if (showSpawnTimer >= spawnInterval) {
+                showSpawnTimer = 0;
+                const tx = width * (0.1 + Math.random() * 0.8);
+                const ty = height * (0.14 + Math.random() * 0.34);
+                const pal = state.cityId === 'kaohsiung' ? PALETTES.dreamPurple : PALETTES.taipeiGoldGreen;
+                const pat = SHAPES[Math.floor(Math.random() * SHAPES.length)];
+                rockets.push(new Rocket(tx, height * state.camGroundRatio, tx, ty, pal, pat, 1.05));
+            }
+
+            document.getElementById('showPhaseText').textContent = phase;
+            document.getElementById('showProgressBar').style.width = `${Math.min(100, (elapsed / SHOW_DURATION) * 100)}%`;
+            const em = Math.floor(elapsed / 60), es = Math.floor(elapsed % 60);
+            document.getElementById('showTimerText').textContent = `${String(em).padStart(2,'0')}:${String(es).padStart(2,'0')} / 05:00`;
+            if (elapsed >= SHOW_DURATION) stopShow();
+        }
+
+        function startShow() {
+            state.isPlayingShow = true;
+            state.showElapsed = 0;
+            state.simCountdown = null;
+            document.getElementById('showProgressContainer').classList.remove('hidden');
+            document.getElementById('launchNowText').textContent = '停止煙火並回到倒數';
+            document.getElementById('statusLabel').textContent = '🎉 HAPPY NEW YEAR 2027 新年快樂 🎉';
+            document.getElementById('countdownTimer').innerHTML = '2027<span class="text-lg md:text-2xl text-amber-300"> 慶典進行中</span>';
+            if (state.cityId === 'taipei') fireTaipei101DenseSideVolley();
+            else fireDreamMallPanoramicShow();
+            // Integrated skywriting burst right at the start of the show
+            setTimeout(() => fireTextFirework(TEXT_WORDS[textWordIndex++ % TEXT_WORDS.length]), 900);
+        }
+
+        function stopShow() {
+            state.isPlayingShow = false;
+            state.showElapsed = 0;
+            document.getElementById('showProgressContainer').classList.add('hidden');
+            document.getElementById('launchNowText').textContent = '提前放煙火 (5分鐘)';
+            document.getElementById('statusLabel').textContent = '距離 2027 跨年煙火倒數';
+        }
+
+        function showBigNumber(num) {
+            const el = document.getElementById('bigTenNumber');
+            el.classList.remove('hidden', 'big-ten-anim');
+            void el.offsetWidth;
+            el.textContent = num;
+            el.classList.add('big-ten-anim');
+            sfx.playBeep(num === 0);
+        }
+
+        /**
+         * -----------------------------------------------------------------
+         * 7. Main 60fps Animation Loop
+         * -----------------------------------------------------------------
+         */
+        let lastFrameTime = performance.now();
+
+        function animate(now) {
+            const dt = Math.min((now - lastFrameTime) / 1000, 0.05);
+            lastFrameTime = now;
+            const city = CITIES.find(c => c.id === state.cityId);
+
+            // Refined Camera Angles
+            let targetScale = 1.05;
+            let targetGround = 0.85;
+            if (state.angleId === 'street') {
+                targetScale = 1.15;
+                targetGround = 0.86;
+            } else if (state.angleId === 'distance') {
+                // Moderately zoomed out (NOT too tiny/far!)
+                targetScale = 0.62;
+                targetGround = 0.80;
+            } else if (state.angleId === 'hotel') {
+                // Fast smooth lift to midpoint:
+                // Taipei 101 & other cities -> 18F to 52F
+                // Kaohsiung Dream Mall (雄嗨趴) -> lowered by >45% (stops at 18F eye-level with Ferris wheel!)
+                if (state.hotelProgress < 1) {
+                    state.hotelProgress = Math.min(1, state.hotelProgress + dt * 0.75);
+                }
+                const ease = 1 - Math.pow(1 - state.hotelProgress, 3);
+                const isDreamMall = state.cityId === 'kaohsiung';
+                const minFloor = isDreamMall ? 6 : 18;
+                const maxFloor = isDreamMall ? 18 : 52;
+                const floor = Math.floor(minFloor + ease * (maxFloor - minFloor));
+                document.getElementById('hotelFloorText').textContent = `${floor}F`;
+                document.getElementById('hotelAltText').textContent = `${Math.floor(floor * 3.6)}m`;
+                targetScale = isDreamMall ? (1.02 - ease * 0.08) : (1.05 - ease * 0.22);
+                targetGround = isDreamMall ? (0.86 + ease * 0.01) : (0.85 + ease * 0.06);
+            }
+
+            state.camScale += (targetScale - state.camScale) * 0.08;
+            state.camGroundRatio += (targetGround - state.camGroundRatio) * 0.08;
+
+            const { localStr, diffMs } = getCountdownToNewYear(city);
+            document.getElementById('localTimeDisplay').textContent = `當地時間 ${localStr}`;
+
+            if (!state.isPlayingShow) {
+                if (state.simCountdown !== null) {
+                    state.simCountdown -= dt;
+                    const sec = Math.ceil(state.simCountdown);
+                    document.getElementById('countdownTimer').innerHTML =
+                        `00:00:${String(Math.max(0, sec)).padStart(2,'0')}<span class="text-base md:text-2xl text-amber-300">.00</span>`;
+                    if (sec !== state.lastTenSecondShown && sec >= 1 && sec <= 10) {
+                        state.lastTenSecondShown = sec; showBigNumber(sec);
+                    }
+                    if (state.simCountdown <= 0) {
+                        state.lastTenSecondShown = null;
+                        document.getElementById('bigTenNumber').classList.add('hidden');
+                        startShow();
+                    }
+                } else if (diffMs > 0) {
+                    const totalSec = Math.floor(diffMs / 1000);
+                    const h = Math.floor(totalSec / 3600), m = Math.floor((totalSec % 3600) / 60), s = totalSec % 60;
+                    const cs = Math.floor((diffMs % 1000) / 10);
+                    document.getElementById('countdownTimer').innerHTML =
+                        `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}<span class="text-base md:text-2xl text-amber-300">.${String(cs).padStart(2,'0')}</span>`;
+                    if (totalSec <= 10 && totalSec >= 1 && totalSec !== state.lastTenSecondShown) {
+                        state.lastTenSecondShown = totalSec; showBigNumber(totalSec);
+                    }
+                } else if (state.lastMidnightTriggeredYear !== `${city.id}-${TARGET_YEAR}`) {
+                    state.lastMidnightTriggeredYear = `${city.id}-${TARGET_YEAR}`;
+                    startShow();
+                }
+            } else {
+                updateShowChoreography(dt);
+            }
+
+            ctx.save();
+            if (state.cameraShake > 0.1) {
+                ctx.translate((Math.random() - 0.5) * state.cameraShake, (Math.random() - 0.5) * state.cameraShake);
+                state.cameraShake *= 0.85;
+            }
+
+            const grad = ctx.createLinearGradient(0, 0, 0, height);
+            grad.addColorStop(0, city.theme[0]); grad.addColorStop(0.55, city.theme[1]); grad.addColorStop(1, city.theme[2]);
+            ctx.fillStyle = grad;
+            ctx.fillRect(-10, -10, width + 20, height + 20);
+
+            if (state.skyGlow.alpha > 0.005) {
+                const rad = ctx.createRadialGradient(width / 2, height * 0.36, 30, width / 2, height * 0.36, width * 0.72);
+                rad.addColorStop(0, `rgba(${state.skyGlow.r}, ${state.skyGlow.g}, ${state.skyGlow.b}, ${state.skyGlow.alpha})`);
+                rad.addColorStop(1, 'rgba(0,0,0,0)');
+                ctx.fillStyle = rad; ctx.fillRect(0, 0, width, height);
+                state.skyGlow.alpha *= 0.91;
+            }
+
+            if (state.angleId === 'aerial') {
+                drawAerialBirdEye(state.cityId);
+            } else {
+                stars.forEach(st => {
+                    st.twinkle += st.speed;
+                    ctx.fillStyle = `rgba(255, 255, 255, ${0.35 + Math.sin(st.twinkle) * 0.35})`;
+                    ctx.beginPath(); ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2); ctx.fill();
+                });
+                const groundY = height * state.camGroundRatio;
+                drawLandmark(state.cityId, width / 2, groundY, state.camScale);
+                const reflGrad = ctx.createLinearGradient(0, groundY, 0, height);
+                reflGrad.addColorStop(0, 'rgba(6, 12, 26, 0.96)'); reflGrad.addColorStop(1, '#02040a');
+                ctx.fillStyle = reflGrad; ctx.fillRect(0, groundY, width, height - groundY);
+            }
+
+            for (let i = rockets.length - 1; i >= 0; i--) {
+                if (!rockets[i].update()) rockets.splice(i, 1);
+                else rockets[i].draw();
+            }
+            for (let i = particles.length - 1; i >= 0; i--) {
+                if (!particles[i].update()) particles.splice(i, 1);
+                else particles[i].draw();
+            }
+            ctx.restore();
+            requestAnimationFrame(animate);
+        }
+
+        /**
+         * -----------------------------------------------------------------
+         * 8. UI Controls & Event Listeners
+         * -----------------------------------------------------------------
+         */
+        function buildButtons() {
+            const cityContainer = document.getElementById('cityButtons');
+            CITIES.forEach(c => {
+                const btn = document.createElement('button');
+                const activeClass = c.id === state.cityId ? (c.id === 'kaohsiung' ? 'active-purple' : 'active') : 'text-slate-200';
+                btn.className = `fx-btn glass-btn px-2 py-1 rounded-xl text-[11px] flex items-center gap-1 ${activeClass}`;
+                btn.innerHTML = `<span>${c.flag}</span><span>${c.name}</span>`;
+                btn.addEventListener('click', () => {
+                    state.cityId = c.id;
+                    document.getElementById('locFlag').textContent = c.flag;
+                    document.getElementById('locName').textContent = c.name;
+                    Array.from(cityContainer.children).forEach(el => el.classList.remove('active', 'active-purple'));
+                    btn.classList.add(c.id === 'kaohsiung' ? 'active-purple' : 'active');
+                });
+                cityContainer.appendChild(btn);
+            });
+
+            const angleContainer = document.getElementById('angleButtons');
+            ANGLES.forEach(a => {
+                const btn = document.createElement('button');
+                btn.className = `fx-btn glass-btn px-2 py-1 rounded-xl text-[11px] flex items-center gap-1 ${a.id === state.angleId ? 'active' : 'text-slate-200'}`;
+                btn.innerHTML = `<span>${a.icon}</span><span>${a.label}</span>`;
+                btn.addEventListener('click', () => {
+                    state.angleId = a.id;
+                    if (a.id === 'hotel') state.hotelProgress = 0; // fast lift to 52F
+                    document.getElementById('hotelOverlay').classList.toggle('visible', a.id === 'hotel');
+                    Array.from(angleContainer.children).forEach(el => el.classList.remove('active'));
+                    btn.classList.add('active');
+                });
+                angleContainer.appendChild(btn);
+            });
+
+            // Attach click sparkle/ripple/chime FX to EVERY button & link on page
+            document.querySelectorAll('.fx-btn').forEach(attachUniversalButtonFX);
+        }
+
+        document.getElementById('launchNowBtn').addEventListener('click', () => {
+            sfx.init();
+            if (state.isPlayingShow) stopShow();
+            else startShow();
+        });
+
+        document.getElementById('simTenBtn').addEventListener('click', () => {
+            sfx.init();
+            if (state.isPlayingShow) stopShow();
+            state.simCountdown = 10.05;
+            state.lastTenSecondShown = null;
+        });
+
+        document.getElementById('soundToggleBtn').addEventListener('click', () => {
+            sfx.init();
+            state.soundEnabled = !state.soundEnabled;
+            document.getElementById('soundIcon').textContent = state.soundEnabled ? '🔊' : '🔇';
+            document.getElementById('soundText').textContent = state.soundEnabled ? '音效開' : '音效關';
+        });
+
+        document.getElementById('uiToggleBtn').addEventListener('click', () => {
+            state.uiVisible = !state.uiVisible;
+            document.getElementById('controlDock').classList.toggle('ui-hidden', !state.uiVisible);
+        });
+
+        document.getElementById('clickFireworkToggleBtn').addEventListener('click', (e) => {
+            sfx.init();
+            state.clickFireworkEnabled = !state.clickFireworkEnabled;
+            const btn = e.currentTarget;
+            btn.classList.toggle('active', state.clickFireworkEnabled);
+            document.getElementById('clickFwText').textContent = state.clickFireworkEnabled ? '點擊放煙火：開' : '點擊放煙火：關';
+        });
+
+        function triggerSkyClickFirework(x, y, isDrag = false) {
+            if (!state.clickFireworkEnabled) return;
+            // Instant click ring ripple + mini spark burst at cursor
+            if (!isDrag) {
+                const ripple = document.createElement('div');
+                ripple.className = 'click-ripple';
+                ripple.style.left = `${x}px`;
+                ripple.style.top = `${y}px`;
+                document.body.appendChild(ripple);
+                setTimeout(() => ripple.remove(), 580);
+                spawnUiClickBurst(x, y);
+            }
+            // 20% chance on single click to fire an integrated skywriting text firework
+            if (!isDrag && Math.random() < 0.2) {
+                fireTextFirework(TEXT_WORDS[textWordIndex++ % TEXT_WORDS.length]);
+                return;
+            }
+            const pal = state.cityId === 'kaohsiung' ? PALETTES.dreamPurple : PALETTES.taipeiGoldGreen;
+            const pat = SHAPES[Math.floor(Math.random() * SHAPES.length)];
+            if (state.angleId === 'aerial' || isDrag) {
+                createExplosion(x, y, pal, pat, isDrag ? 0.72 : 1.25);
+            } else {
+                rockets.push(new Rocket(x, height * state.camGroundRatio, x, y, pal, pat, 1.15));
+            }
+        }
+
+        canvas.addEventListener('pointerdown', (e) => {
+            sfx.init();
+            state.isDraggingSky = true;
+            const rect = canvas.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            triggerSkyClickFirework(x, y, false);
+        });
+
+        canvas.addEventListener('pointermove', (e) => {
+            if (!state.isDraggingSky || !state.clickFireworkEnabled) return;
+            const now = performance.now();
+            if (now - state.lastDragLaunchTime < 140) return;
+            state.lastDragLaunchTime = now;
+            const rect = canvas.getBoundingClientRect();
+            triggerSkyClickFirework(e.clientX - rect.left, e.clientY - rect.top, true);
+        });
+
+        window.addEventListener('pointerup', () => {
+            state.isDraggingSky = false;
+        });
+
+        buildButtons();
+        window.onload = () => { requestAnimationFrame(animate); };
+      <!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>訪客即時偵測面板</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      width: 100%;
+      background: radial-gradient(circle at top center, #1a1f2c 0%, #0b0d12 55%, #050608 100%);
+      color: #e4e8f0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+    }
+
+    #visitor-info-box {
+      width: 100%;
+      max-width: 780px;
+      background: rgba(17, 20, 28, 0.88);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 18px;
+      padding: 24px 28px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    }
+
+    .panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding-bottom: 16px;
+      margin-bottom: 18px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .panel-title {
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      color: #f8fafc;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #22c55e;
+      box-shadow: 0 0 10px rgba(34, 197, 94, 0.8);
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    .time-badge {
+      font-size: 12px;
+      color: #94a3b8;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .section-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .card {
+      background: rgba(255, 255, 255, 0.025);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+
+    .card.full {
+      grid-column: 1 / -1;
+    }
+
+    .card-title {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: #64748b;
+      margin-bottom: 10px;
+      font-weight: 600;
+    }
+
+    .info-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      font-size: 13px;
+      line-height: 1.6;
+      padding: 5px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+    }
+
+    .info-row:last-child {
+      border-bottom: none;
+    }
+
+    .info-label {
+      color: #94a3b8;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .info-value {
+      color: #f1f5f9;
+      text-align: right;
+      word-break: break-word;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .gps-area {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed rgba(255, 255, 255, 0.08);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    #btn-gps {
+      align-self: flex-start;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 6px 14px;
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      border-radius: 8px;
+      background: rgba(56, 189, 248, 0.12);
+      color: #7dd3fc;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    #btn-gps:hover {
+      background: rgba(56, 189, 248, 0.22);
+      border-color: rgba(56, 189, 248, 0.7);
+      color: #e0f2fe;
+    }
+
+    #v-gps-result {
+      font-size: 12px;
+      color: #cbd5e1;
+      line-height: 1.5;
+      display: none;
+      background: rgba(0, 0, 0, 0.25);
+      padding: 6px 10px;
+      border-radius: 8px;
+    }
+
+    @media (max-width: 640px) {
+      #visitor-info-box {
+        padding: 18px 16px;
+      }
+      .section-grid {
+        grid-template-columns: 1fr;
+      }
+      .info-row {
+        font-size: 12.5px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="visitor-info-box">
+    <div class="panel-header">
+      <div class="panel-title">
+        <span class="status-dot"></span>
+        訪客即時偵測面板
+      </div>
+      <div class="time-badge" id="v-time">讀取中...</div>
+    </div>
+
+    <div class="section-grid">
+      <!-- 網路與位置 -->
+      <div class="card">
+        <div class="card-title">🌐 網路與位置</div>
+        <div class="info-row">
+          <span class="info-label">你的 IP</span>
+          <span class="info-value" id="v-ip">讀取中...</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">電信業者</span>
+          <span class="info-value" id="v-isp">讀取中...</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">約略位置</span>
+          <span class="info-value" id="v-loc">讀取中...</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">經緯座標</span>
+          <span class="info-value" id="v-coord">讀取中...</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">網路環境</span>
+          <span class="info-value" id="v-net">偵測中...</span>
+        </div>
+        <div class="gps-area">
+          <button id="btn-gps" type="button">📍 點此測試 GPS 精準地址</button>
+          <div id="v-gps-result"></div>
+        </div>
+      </div>
+
+      <!-- 瀏覽狀態與系統 -->
+      <div class="card">
+        <div class="card-title">💻 系統與連線</div>
+        <div class="info-row">
+          <span class="info-label">停留時間</span>
+          <span class="info-value" id="v-stay">0 秒</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">訪客來源</span>
+          <span class="info-value" id="v-ref">偵測中...</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">作業系統</span>
+          <span class="info-value" id="v-os">偵測中...</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">使用裝置</span>
+          <span class="info-value" id="v-device">偵測中...</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">瀏覽器</span>
+          <span class="info-value" id="v-browser">偵測中...</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">系統主題</span>
+          <span class="info-value" id="v-theme">偵測中...</span>
+        </div>
+      </div>
+
+      <!-- 硬體規格 -->
+      <div class="card full">
+        <div class="card-title">⚙️ 硬體與螢幕規格</div>
+        <div class="info-row">
+          <span class="info-label">螢幕解析度</span>
+          <span class="info-value" id="v-screen">偵測中...</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">觸控規格</span>
+          <span class="info-value" id="v-touch">偵測中...</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">CPU / 記憶體</span>
+          <span class="info-value" id="v-hw">偵測中...</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">網頁空間配額</span>
+          <span class="info-value" id="v-rom">偵測中...</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">顯示晶片</span>
+          <span class="info-value" id="v-gpu">偵測中...</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">電池狀態</span>
+          <span class="info-value" id="v-battery">偵測中...</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  (async function() {
+    // 1. 即時日期、時鐘與農曆
+    function updateClock() {
+      const now = new Date();
+      const dateStr = now.toLocaleDateString('zh-TW', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'short' });
+      const timeStr = now.toLocaleTimeString('zh-TW', { hour12: false });
+      let lunarStr = '';
+      try {
+        lunarStr = ' · ' + new Intl.DateTimeFormat('zh-TW-u-ca-chinese', { month: 'long', day: 'numeric' }).format(now);
+      } catch (e) {}
+      document.getElementById('v-time').textContent = `${dateStr} ${timeStr}${lunarStr}`;
+    }
+    updateClock();
+    setInterval(updateClock, 1000);
+
+    // 2. 頁面停留計時器
+    const startTime = Date.now();
+    setInterval(() => {
+      const sec = Math.floor((Date.now() - startTime) / 1000);
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      document.getElementById('v-stay').textContent = m > 0 ? `${m} 分 ${s} 秒` : `${s} 秒`;
+    }, 1000);
+
+    // 3. 訪客來源 (Referrer)
+    const ref = document.referrer;
+    let refText = '直接輸入網址 / 書籤進入';
+    if (ref) {
+      try {
+        const u = new URL(ref);
+        refText = u.hostname.includes('google') ? 'Google 搜尋' : u.hostname;
+      } catch (e) {
+        refText = ref;
+      }
+    }
+    document.getElementById('v-ref').textContent = refText;
+
+    // 4. 取得 IP、ISP、城市位置與約略經緯度
+    try {
+      const res = await fetch('https://get.geojs.io/v1/ip/geo.json');
+      const data = await res.json();
+      document.getElementById('v-ip').textContent = data.ip || '未知';
+      document.getElementById('v-isp').textContent = data.organization_name || '未知';
+      const place = [data.country, data.region, data.city].filter(Boolean).join(' ');
+      document.getElementById('v-loc').textContent = place || '未知';
+      document.getElementById('v-coord').textContent = (data.latitude && data.longitude)
+        ? `${data.latitude}, ${data.longitude} (IP 約略)` : '未知';
+    } catch (e) {
+      try {
+        const res2 = await fetch('https://ipwho.is/');
+        const data2 = await res2.json();
+        document.getElementById('v-ip').textContent = data2.ip || '未知';
+        document.getElementById('v-isp').textContent = (data2.connection && data2.connection.isp) || '未知';
+        const place2 = [data2.country, data2.region, data2.city].filter(Boolean).join(' ');
+        document.getElementById('v-loc').textContent = place2 || '未知';
+        document.getElementById('v-coord').textContent = (data2.latitude && data2.longitude)
+          ? `${data2.latitude}, ${data2.longitude} (IP 約略)` : '未知';
+      } catch (err) {
+        document.getElementById('v-ip').textContent = '無法取得 (可能被阻擋)';
+        document.getElementById('v-isp').textContent = '無法取得';
+        document.getElementById('v-loc').textContent = '無法取得';
+        document.getElementById('v-coord').textContent = '無法取得';
+      }
+    }
+
+    // 5. 點擊觸發 GPS 精準定位與中文地址轉換
+    document.getElementById('btn-gps').addEventListener('click', function() {
+      const resBox = document.getElementById('v-gps-result');
+      resBox.style.display = 'block';
+      if (!navigator.geolocation) {
+        resBox.textContent = '你的瀏覽器不支援 GPS 定位';
+        return;
+      }
+      resBox.textContent = '🛰️ 正在請求衛星定位權限...';
+      navigator.geolocation.getCurrentPosition(async (pos) => {
+        const lat = pos.coords.latitude.toFixed(6);
+        const lon = pos.coords.longitude.toFixed(6);
+        const acc = Math.round(pos.coords.accuracy);
+        document.getElementById('v-coord').textContent = `${lat}, ${lon} (誤差 ±${acc}m)`;
+        resBox.textContent = '🗺️ 正在解析街道地址...';
+        try {
+          const geoRes = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}&accept-language=zh-TW`);
+          const geoData = await geoRes.json();
+          resBox.textContent = geoData.display_name ? `🏠 ${geoData.display_name}` : '已取得精準座標，但查無門牌資料';
+        } catch (e) {
+          resBox.textContent = '已取得精準座標 (地址轉換服務暫時忙碌)';
+        }
+      }, () => {
+        resBox.textContent = '❌ 定位已取消或被瀏覽器拒絕';
+      }, { enableHighAccuracy: true, timeout: 10000 });
+    });
+
+    // 6. 作業系統、裝置型號與瀏覽器
+    const ua = navigator.userAgent;
+    let os = '未知系統';
+    let device = '電腦 / 筆電';
+    let browser = '未知瀏覽器';
+
+    if (/Windows NT 10.0/.test(ua)) os = 'Windows 10 / 11';
+    else if (/Windows NT/.test(ua)) os = 'Windows';
+    else if (/Mac OS X/.test(ua) && !/iPhone|iPad|iPod/.test(ua)) os = 'macOS';
+    else if (/Android/.test(ua)) {
+      const match = ua.match(/Android\s([0-9\.]+)/);
+      os = match ? `Android ${match[1]}` : 'Android';
+      device = 'Android 手機 / 平板';
+    } else if (/iPhone/.test(ua)) {
+      const match = ua.match(/OS\s([0-9_]+)/);
+      os = match ? `iOS ${match[1].replace(/_/g, '.')}` : 'iOS';
+      device = 'iPhone';
+    } else if (/iPad/.test(ua)) {
+      os = 'iPadOS';
+      device = 'iPad';
+    } else if (/Linux/.test(ua)) {
+      os = 'Linux';
+    }
+
+    if (/Line\/([0-9\.]+)/i.test(ua)) browser = `LINE 內建瀏覽器 (${ua.match(/Line\/([0-9\.]+)/i)[1]})`;
+    else if (/Instagram/i.test(ua)) browser = 'Instagram 內建瀏覽器';
+    else if (/FBAN|FBAV/i.test(ua)) browser = 'Facebook 內建瀏覽器';
+    else if (/Edg\/([0-9\.]+)/.test(ua)) browser = `Edge ${ua.match(/Edg\/([0-9\.]+)/)[1]}`;
+    else if (/CriOS\/([0-9\.]+)/.test(ua)) browser = `Chrome (iOS) ${ua.match(/CriOS\/([0-9\.]+)/)[1]}`;
+    else if (/FxiOS\/([0-9\.]+)/.test(ua)) browser = `Firefox (iOS) ${ua.match(/FxiOS\/([0-9\.]+)/)[1]}`;
+    else if (/Firefox\/([0-9\.]+)/.test(ua)) browser = `Firefox ${ua.match(/Firefox\/([0-9\.]+)/)[1]}`;
+    else if (/Chrome\/([0-9\.]+)/.test(ua) && !/Edg|OPR/.test(ua)) browser = `Chrome ${ua.match(/Chrome\/([0-9\.]+)/)[1]}`;
+    else if (/Safari\/([0-9\.]+)/.test(ua) && !/Chrome/.test(ua)) {
+      const vMatch = ua.match(/Version\/([0-9\.]+)/);
+      browser = vMatch ? `Safari ${vMatch[1]}` : 'Safari';
+    }
+
+    if (navigator.userAgentData) {
+      try {
+        const hints = await navigator.userAgentData.getHighEntropyValues([
+          'model', 'platform', 'platformVersion', 'fullVersionList'
+        ]);
+        if (hints.platform === 'Windows' && hints.platformVersion) {
+          const major = parseInt(hints.platformVersion.split('.')[0], 10);
+          os = major >= 13 ? 'Windows 11' : 'Windows 10';
+        } else if (hints.platform === 'Android' && hints.platformVersion) {
+          const realVer = hints.platformVersion.replace(/\.0\.0$/, '').replace(/\.0$/, '');
+          os = `Android ${realVer}`;
+        }
+        if (hints.model && hints.model.trim() !== '') {
+          device = hints.model;
+        }
+        if (hints.fullVersionList && hints.fullVersionList.length > 0) {
+          const realBrand = hints.fullVersionList.find(b => !/Not|Brand|Chromium/i.test(b.brand))
+            || hints.fullVersionList.find(b => /Chromium/i.test(b.brand));
+          if (realBrand) browser = `${realBrand.brand} ${realBrand.version}`;
+        }
+      } catch (e) {}
+    }
+
+    document.getElementById('v-os').textContent = os;
+    document.getElementById('v-device').textContent = device;
+    document.getElementById('v-browser').textContent = browser;
+
+    // 7. 螢幕解析度、觸控點數與系統主題
+    const dpr = window.devicePixelRatio || 1;
+    document.getElementById('v-screen').textContent = `${screen.width}×${screen.height} (視窗 ${window.innerWidth}×${window.innerHeight} / ${dpr}x)`;
+
+    const touch = navigator.maxTouchPoints || 0;
+    document.getElementById('v-touch').textContent = touch > 0 ? `支援 ${touch} 點觸控` : '無觸控 (滑鼠/鍵盤)';
+
+    const isDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    document.getElementById('v-theme').textContent = isDark ? '🌙 深色模式 (Dark)' : '☀️ 淺色模式 (Light)';
+
+    // 8. CPU、記憶體與網頁可用儲存配額
+    const cores = navigator.hardwareConcurrency ? `${navigator.hardwareConcurrency} 核心` : '未知核心';
+    const ram = navigator.deviceMemory ? `約 ${navigator.deviceMemory} GB` : '隱藏記憶體';
+    document.getElementById('v-hw').textContent = `${cores} / ${ram}`;
+
+    if (navigator.storage && navigator.storage.estimate) {
+      try {
+        const est = await navigator.storage.estimate();
+        const usedMB = (est.usage / (1024 * 1024)).toFixed(1);
+        const quotaGB = (est.quota / (1024 * 1024 * 1024)).toFixed(1);
+        document.getElementById('v-rom').textContent = `已用 ${usedMB} MB / 可用 ${quotaGB} GB`;
+      } catch (e) {
+        document.getElementById('v-rom').textContent = '瀏覽器限制讀取';
+      }
+    } else {
+      document.getElementById('v-rom').textContent = '瀏覽器不支援';
+    }
+
+    // 9. GPU 顯示晶片
+    let gpu = '無法讀取';
+    try {
+      const canvas = document.createElement('canvas');
+      const gl = canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
+      if (gl) {
+        const debugInfo = gl.getExtension('WEBGL_debug_renderer_info');
+        if (debugInfo) {
+          gpu = gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL).replace(/^ANGLE \((.+)\)$/, '$1');
+        }
+      }
+    } catch (e) {}
+    document.getElementById('v-gpu').textContent = gpu;
+
+    // 10. 電池狀態
+    if (navigator.getBattery) {
+      try {
+        const battery = await navigator.getBattery();
+        const updateBattery = () => {
+          const level = Math.round(battery.level * 100);
+          const status = battery.charging ? '⚡充電中' : '🔋使用電池';
+          document.getElementById('v-battery').textContent = `${level}% (${status})`;
+        };
+        updateBattery();
+        battery.addEventListener('levelchange', updateBattery);
+        battery.addEventListener('chargingchange', updateBattery);
+      } catch (e) {
+        document.getElementById('v-battery').textContent = '瀏覽器限制讀取';
+      }
+    } else {
+      document.getElementById('v-battery').textContent = '不支援 (如 iOS/Safari)';
+    }
+
+    // 11. 網路環境
+    const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+    if (conn) {
+      const rawType = conn.type && conn.type !== 'unknown' ? conn.type.toUpperCase() : '';
+      const effType = conn.effectiveType ? conn.effectiveType.toUpperCase() : '';
+      const typeLabel = rawType || (effType === '4G' ? '高速網路 (4G/Wi-Fi)' : effType);
+      const speed = conn.downlink ? (conn.downlink >= 10 ? '≥ 10 Mbps' : `約 ${conn.downlink} Mbps`) : '';
+      document.getElementById('v-net').textContent = [typeLabel, speed].filter(Boolean).join(' / ') || '未知';
+    } else {
+      document.getElementById('v-net').textContent = '瀏覽器限制讀取';
+    }
+  })();
+  </script>
+</body>
+</html>
+    </script>
+</body>
+</html>
